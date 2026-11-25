@@ -1,0 +1,24 @@
+# Credentials and secrets
+credentials/
+*.creds
+*.key
+*.pem
+*.crt
+kubeconfig
+admin.conf
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Terraform state
+*.tfstate
+*.tfstate.*
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store

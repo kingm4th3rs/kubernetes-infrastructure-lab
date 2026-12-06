@@ -1,0 +1,22 @@
+linstorCluster:
+  nodeSelector:
+    piraeus.io/storage-node: "true"
+
+linstorSatelliteConfigurations:
+  - name: worker-storage
+    nodeSelector:
+      piraeus.io/storage-node: "true"
+
+    storagePools:
+      - name: linstor-pool
+        lvmThinPool:
+          volumeGroup: linstor_vg
+          thinPool: thinpool
+
+    podTemplate:
+      spec:
+        initContainers:
+          - name: drbd-module-loader
+            env:
+              - name: LB_HOW
+                value: deps_only

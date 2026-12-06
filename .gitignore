@@ -22,3 +22,29 @@ venv/
 *.log
 *.tmp
 .DS_Store
+
+# SSH and TLS private keys
+*.priv
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Kubernetes configuration
+*.kubeconfig
+kubeconfig*
+admin.conf
+
+# Virtual machines and disk images
+*.qcow2
+*.raw
+*.img
+*.iso
+
+# Lab runtime data and backups
+cloud-init/
+snapshots/
+backups/
+
+# Python virtual environments
+.python-version

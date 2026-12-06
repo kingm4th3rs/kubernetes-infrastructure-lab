@@ -59,3 +59,8 @@
 #   - registry: 10.0.0.2:5000
 #     username: user
 #     password: pass
+
+# Containerd version override
+# Official containerd 2.3.8 release, standard amd64 archive.
+containerd_version: "2.3.8"
+containerd_archive_checksum: "sha256:71ff9e76ddf3091f3e8a19dac67a13ebdaa2c3c6d1202b582d30321208fe6597"

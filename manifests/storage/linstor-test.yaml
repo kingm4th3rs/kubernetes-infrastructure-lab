@@ -19,7 +19,7 @@ spec:
 apiVersion: v1
 kind: Pod
 metadata:
-  name: linstor-test-pod
+  name: linstor-persistence-test
   namespace: storage-test
 spec:
   containers:
@@ -28,7 +28,10 @@ spec:
       command:
         - sh
         - -c
-        - sleep 36000
+        - |
+          test -s /data/persistence-marker.txt || exit 1
+          cat /data/persistence-marker.txt
+          sleep 36000
       volumeMounts:
         - name: data
           mountPath: /data

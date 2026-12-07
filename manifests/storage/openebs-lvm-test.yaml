@@ -19,24 +19,23 @@ spec:
 apiVersion: v1
 kind: Pod
 metadata:
-  name: lvm-test-pod
+  name: openebs-persistence-test
   namespace: storage-test
 spec:
   containers:
     - name: test
-      image: busybox:1.37
+      image: busybox:1.36
       command:
         - sh
         - -c
         - |
-          echo "OpenEBS LVM LocalPV test" > /data/test.txt
-          echo "Volume mounted successfully"
-          cat /data/test.txt
+          test -s /data/persistence-marker.txt || exit 1
+          cat /data/persistence-marker.txt
           sleep 36000
       volumeMounts:
-        - name: lvm-data
+        - name: data
           mountPath: /data
   volumes:
-    - name: lvm-data
+    - name: data
       persistentVolumeClaim:
         claimName: lvm-test-pvc

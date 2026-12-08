@@ -1,0 +1,20 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: rustfs-store
+  namespace: postgresql
+spec:
+  configuration:
+    destinationPath: s3://cnpg-backups/
+    endpointURL: http://rustfs.backup-storage.svc.cluster.local:9000
+    s3Credentials:
+      accessKeyId:
+        name: rustfs-credentials
+        key: access-key
+      secretAccessKey:
+        name: rustfs-credentials
+        key: secret-key
+    wal:
+      compression: gzip
+    data:
+      compression: gzip

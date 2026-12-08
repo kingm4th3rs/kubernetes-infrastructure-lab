@@ -1,0 +1,58 @@
+scope: postgres-lab
+restapi:
+  listen: 0.0.0.0:8008
+kubernetes:
+  namespace: databases
+  labels:
+    application: patroni
+    cluster-name: postgres-lab
+  scope_label: cluster-name
+  role_label: role
+  use_endpoints: true
+  ports:
+  - name: postgresql
+    port: 5432
+    protocol: TCP
+bootstrap:
+  dcs:
+    ttl: 30
+    loop_wait: 10
+    retry_timeout: 10
+    maximum_lag_on_failover: 16777216
+    postgresql:
+      use_pg_rewind: false
+      use_slots: true
+      parameters:
+        wal_level: replica
+        hot_standby: 'on'
+        max_connections: 50
+        max_wal_senders: 10
+        max_replication_slots: 10
+        wal_keep_size: 128MB
+        max_wal_size: 512MB
+        min_wal_size: 80MB
+        shared_buffers: 128MB
+        effective_cache_size: 512MB
+        work_mem: 4MB
+        maintenance_work_mem: 64MB
+        wal_log_hints: 'on'
+        huge_pages: 'off'
+  initdb:
+  - encoding: UTF8
+  - data-checksums
+  - auth-host: scram-sha-256
+  - auth-local: peer
+  pg_hba:
+  - local all all peer
+  - host all all 127.0.0.1/32 scram-sha-256
+  - host all all 10.233.64.0/18 scram-sha-256
+  - host replication replicator 10.233.64.0/18 scram-sha-256
+postgresql:
+  listen: 0.0.0.0:5432
+  data_dir: /var/lib/postgresql/18/docker
+  bin_dir: /usr/lib/postgresql/18/bin
+  authentication:
+    superuser:
+      username: postgres
+    replication:
+      username: replicator

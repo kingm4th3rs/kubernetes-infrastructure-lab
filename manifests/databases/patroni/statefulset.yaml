@@ -1,0 +1,167 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: patroni
+  namespace: databases
+  labels:
+    application: patroni
+    cluster-name: postgres-lab
+spec:
+  serviceName: patroni-headless
+  replicas: 2
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      application: patroni
+      cluster-name: postgres-lab
+  template:
+    metadata:
+      labels:
+        application: patroni
+        cluster-name: postgres-lab
+    spec:
+      serviceAccountName: patroni
+      terminationGracePeriodSeconds: 60
+      nodeSelector:
+        piraeus.io/storage-node: 'true'
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                application: patroni
+                cluster-name: postgres-lab
+            topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+      - name: prepare-data-directory
+        image: localhost/patroni:4.1.5-pg18.7
+        imagePullPolicy: Never
+        command:
+        - /bin/sh
+        - -c
+        args:
+          - |
+            mkdir -p /var/lib/postgresql/18/docker &&
+            chown 999:999 /var/lib/postgresql/18/docker &&
+            chmod 00700 /var/lib/postgresql/18/docker
+        #args:
+         # - mkdir -p /var/lib/postgresql/18/docker &&
+         #   chown 999:999 /var/lib/postgresql/18/docker &&
+         #   chmod g-s /var/lib/postgresql/18/docker &&
+         #   chmod 700 /var/lib/postgresql/18/docker
+        securityContext:
+          runAsUser: 0
+          allowPrivilegeEscalation: false
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+        volumeMounts:
+        - name: pgdata
+          mountPath: /var/lib/postgresql
+      containers:
+      - name: patroni
+        image: localhost/patroni:4.1.5-pg18.7
+        imagePullPolicy: Never
+        args:
+        - /etc/patroni/patroni.yaml
+        ports:
+        - name: postgresql
+          containerPort: 5432
+          protocol: TCP
+        - name: patroni-api
+          containerPort: 8008
+          protocol: TCP
+        env:
+        - name: PATRONI_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: PATRONI_KUBERNETES_POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: PATRONI_KUBERNETES_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: PATRONI_RESTAPI_CONNECT_ADDRESS
+          value: $(POD_IP):8008
+        - name: PATRONI_POSTGRESQL_CONNECT_ADDRESS
+          value: $(POD_IP):5432
+        - name: PATRONI_SUPERUSER_USERNAME
+          value: postgres
+        - name: PATRONI_SUPERUSER_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: patroni-credentials
+              key: PATRONI_SUPERUSER_PASSWORD
+        - name: PATRONI_REPLICATION_USERNAME
+          value: replicator
+        - name: PATRONI_REPLICATION_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: patroni-credentials
+              key: PATRONI_REPLICATION_PASSWORD
+        readinessProbe:
+          httpGet:
+            path: /readiness
+            port: patroni-api
+            scheme: HTTP
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 768Mi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 999
+          runAsGroup: 999
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: pgdata
+          mountPath: /var/lib/postgresql
+        - name: patroni-config
+          mountPath: /etc/patroni
+          readOnly: true
+      volumes:
+      - name: patroni-config
+        configMap:
+          name: patroni-config
+          items:
+          - key: patroni.yaml
+            path: patroni.yaml
+  volumeClaimTemplates:
+  - metadata:
+      name: pgdata
+      labels:
+        application: patroni
+        cluster-name: postgres-lab
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: linstor-replicated
+      resources:
+        requests:
+          storage: 5Gi

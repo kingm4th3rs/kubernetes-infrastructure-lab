@@ -1,0 +1,55 @@
+usePassword: true
+usePasswordFiles: true
+
+existingSecret: redis-credentials
+existingSecretPasswordKey: redis-password
+
+image:
+  registry: docker.io
+  repository: bitnamilegacy/redis-cluster
+  tag: 8.2.1-debian-12-r0
+
+cluster:
+  init: true
+  nodes: 6
+  replicas: 1
+  externalAccess:
+    enabled: false
+
+service:
+  type: ClusterIP
+
+persistence:
+  enabled: true
+  storageClass: linstor-replicated
+  accessModes:
+    - ReadWriteOnce
+  size: 2Gi
+
+persistentVolumeClaimRetentionPolicy:
+  enabled: true
+  whenScaled: Retain
+  whenDeleted: Retain
+
+redis:
+  resourcesPreset: none
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+  podAntiAffinityPreset: soft
+
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: DoNotSchedule
+      nodeTaintsPolicy: Honor
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/instance: redis-cluster
+          app.kubernetes.io/name: redis-cluster

@@ -1,0 +1,56 @@
+architecture: replication
+
+auth:
+  enabled: true
+  sentinel: true
+  existingSecret: redis-credentials
+  existingSecretPasswordKey: redis-password
+  usePasswordFiles: true
+
+commonConfiguration: |-
+  appendonly yes
+  save ""
+  maxmemory 128mb
+  maxmemory-policy allkeys-lru
+
+image:
+  digest: sha256:94663aefa4f26531c1f63dfe3d0ea175c45a6b70cd3d30323324a86d928532b0
+
+master:
+  count: 1
+
+replica:
+  replicaCount: 3
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+  persistence:
+    enabled: true
+    storageClass: linstor-replicated
+    accessModes:
+      - ReadWriteOnce
+    size: 2Gi
+
+  podAntiAffinityPreset: soft
+
+sentinel:
+  enabled: true
+  masterSet: mymaster
+  quorum: 2
+
+  image:
+    digest: sha256:71ddd24a6f0c696b67d2b37d37af93545be548bb286fdd22f33958ee34267d22
+
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi

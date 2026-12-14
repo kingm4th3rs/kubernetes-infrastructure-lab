@@ -48,3 +48,13 @@ backups/
 
 # Python virtual environments
 .python-version
+
+# Project-local development dependencies and build output
+**/.venv/
+**/venv/
+**/node_modules/
+**/dist/
+**/dist-ssr/
+
+# Locally compiled employee project utility
+/projects/employee-management-benchmark/backend/go/reset-employee-password

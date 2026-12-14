@@ -1,0 +1,23 @@
+{{- range .Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .name }}
+  labels:
+    app.kubernetes.io/name: employee-management
+    app.kubernetes.io/component: {{ .component }}
+spec:
+  type: {{ .type }}
+  selector:
+    app.kubernetes.io/name: employee-management
+    app.kubernetes.io/component: {{ .component }}
+  ports:
+    - name: http
+      port: {{ .port }}
+      targetPort: {{ .targetPort }}
+      protocol: TCP
+      {{- if .nodePort }}
+      nodePort: {{ .nodePort }}
+      {{- end }}
+{{- end }}

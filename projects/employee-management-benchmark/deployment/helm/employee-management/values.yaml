@@ -1,0 +1,131 @@
+imagePullPolicy: IfNotPresent
+
+workloads:
+  - name: employee-django-api
+    component: django-api
+    replicas: 1
+    image: docker.io/library/employee-django:1.0.0
+    port: 8000
+    probePath: /health/
+    env:
+      - name: DB_HOST
+        value: postgres-primary.databases.svc.cluster.local
+      - name: DB_PORT
+        value: "5432"
+      - name: DB_NAME
+        value: employee_django
+      - name: DB_USER
+        value: employee_django
+      - name: DJANGO_DEBUG
+        value: "False"
+      - name: DJANGO_ALLOWED_HOSTS
+        value: "192.168.122.21,192.168.122.22,localhost"
+      - name: DB_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: employee-django-credentials
+            key: DB_PASSWORD
+      - name: DJANGO_SECRET_KEY
+        valueFrom:
+          secretKeyRef:
+            name: employee-django-credentials
+            key: DJANGO_SECRET_KEY
+    resources:
+      requests:
+        cpu: 100m
+        memory: 192Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  - name: employee-django-frontend
+    component: django-frontend
+    replicas: 1
+    image: docker.io/library/employee-django-frontend:1.0.1
+    port: 80
+    probePath: /health
+    configMapName: employee-django-nginx
+    resources:
+      requests:
+        cpu: 50m
+        memory: 32Mi
+      limits:
+        cpu: 250m
+        memory: 128Mi
+
+  - name: employee-go-api
+    component: go-api
+    replicas: 1
+    image: docker.io/library/employee-go:1.0.0
+    port: 8080
+    probePath: /health
+    env:
+      - name: DB_HOST
+        value: postgres-primary.databases.svc.cluster.local
+      - name: DB_PORT
+        value: "5432"
+      - name: DB_NAME
+        value: employee_go
+      - name: DB_USER
+        value: employee_go
+      - name: DB_SSLMODE
+        value: disable
+      - name: DB_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: employee-go-credentials
+            key: DB_PASSWORD
+      - name: JWT_SIGNING_KEY
+        valueFrom:
+          secretKeyRef:
+            name: employee-go-credentials
+            key: JWT_SIGNING_KEY
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 384Mi
+
+  - name: employee-go-frontend
+    component: go-frontend
+    replicas: 1
+    image: docker.io/library/employee-go-frontend:1.0.1
+    port: 80
+    probePath: /health
+    configMapName: employee-go-nginx
+    resources:
+      requests:
+        cpu: 50m
+        memory: 32Mi
+      limits:
+        cpu: 250m
+        memory: 128Mi
+
+services:
+  - name: employee-django-api
+    component: django-api
+    port: 8000
+    targetPort: 8000
+    type: ClusterIP
+
+  - name: employee-django-frontend
+    component: django-frontend
+    port: 80
+    targetPort: 80
+    type: NodePort
+    nodePort: 30080
+
+  - name: employee-go-api
+    component: go-api
+    port: 8080
+    targetPort: 8080
+    type: ClusterIP
+
+  - name: employee-go-frontend
+    component: go-frontend
+    port: 80
+    targetPort: 80
+    type: NodePort
+    nodePort: 30081

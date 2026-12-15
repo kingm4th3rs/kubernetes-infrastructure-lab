@@ -226,3 +226,54 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+# ============================================================
+# REDIS SENTINEL CACHE
+# ============================================================
+
+CACHE_ENABLED = os.getenv("CACHE_ENABLED", "false").lower() == "true"
+
+if CACHE_ENABLED:
+    REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "")
+
+    REDIS_SENTINELS = [
+        (address.strip().split(":")[0],
+         int(address.strip().split(":")[1]))
+        for address in os.getenv(
+            "REDIS_SENTINEL_ADDRS",
+            "redis-ha.databases.svc.cluster.local:26379",
+        ).split(",")
+    ]
+
+    DJANGO_REDIS_CONNECTION_FACTORY = (
+        "django_redis.pool.SentinelConnectionFactory"
+    )
+
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": "redis://mymaster/0",
+            "TIMEOUT": 30,
+            "OPTIONS": {
+                "CLIENT_CLASS": "django_redis.client.SentinelClient",
+                "CONNECTION_POOL_CLASS": (
+                    "redis.sentinel.SentinelConnectionPool"
+                ),
+                "SENTINELS": REDIS_SENTINELS,
+                "PASSWORD": REDIS_PASSWORD,
+                "SENTINEL_KWARGS": {
+                    "password": REDIS_PASSWORD,
+                    "socket_timeout": 2,
+                },
+                "SOCKET_CONNECT_TIMEOUT": 2,
+                "SOCKET_TIMEOUT": 2,
+            },
+        },
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.dummy.DummyCache",
+            "LOCATION": "employee-dashboard-cache",
+            "TIMEOUT": 30,
+        },
+    }

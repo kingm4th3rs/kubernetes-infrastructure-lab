@@ -3,6 +3,8 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
+	"strings"
 
 	"employee-management/go-backend/database"
 	"employee-management/go-backend/handlers"
@@ -11,6 +13,7 @@ import (
 	"employee-management/go-backend/services"
 
 	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
 )
 
 func main() {
@@ -29,6 +32,47 @@ func main() {
 
 	log.Println("PostgreSQL connection established successfully.")
 
+	// Redis Sentinel cache
+	cacheEnabled := strings.EqualFold(os.Getenv("CACHE_ENABLED"), "true")
+	var redisClient *redis.Client
+
+	if cacheEnabled {
+		sentinelAddrs := strings.Split(
+			os.Getenv("REDIS_SENTINEL_ADDRS"),
+			",",
+		)
+
+		for i, addr := range sentinelAddrs {
+			sentinelAddrs[i] = strings.TrimSpace(addr)
+		}
+
+		if len(sentinelAddrs) == 0 || sentinelAddrs[0] == "" {
+			sentinelAddrs = []string{
+				"redis-ha.databases.svc.cluster.local:26379",
+			}
+		}
+
+		masterName := os.Getenv("REDIS_MASTER_NAME")
+		if masterName == "" {
+			masterName = "mymaster"
+		}
+
+		redisPassword := os.Getenv("REDIS_PASSWORD")
+
+		redisClient = redis.NewFailoverClient(&redis.FailoverOptions{
+			MasterName:       masterName,
+			SentinelAddrs:    sentinelAddrs,
+			Password:         redisPassword,
+			SentinelPassword: redisPassword,
+		})
+
+		defer redisClient.Close()
+
+		log.Println("Redis Sentinel cache enabled.")
+	} else {
+		log.Println("Redis cache disabled; using PostgreSQL only.")
+	}
+
 	// Authentication
 	userRepo := repositories.NewUserRepository(db)
 	authService := services.NewAuthService(userRepo)
@@ -46,7 +90,11 @@ func main() {
 
 	// Dashboard
 	dashboardRepo := repositories.NewDashboardRepository(db)
-	dashboardService := services.NewDashboardService(dashboardRepo)
+	dashboardService := services.NewDashboardService(
+		dashboardRepo,
+		redisClient,
+		cacheEnabled,
+	)
 	dashboardHandler := handlers.NewDashboardHandler(dashboardService)
 
 	// Employee Management
@@ -59,7 +107,9 @@ func main() {
 	router.Use(gin.HandlerFunc(func(c *gin.Context) {
 		origin := c.GetHeader("Origin")
 
-		if origin == "http://localhost:5173" || origin == "http://localhost:8082" || origin == "http://localhost:8083" {
+		if origin == "http://localhost:5173" ||
+			origin == "http://localhost:8082" ||
+			origin == "http://localhost:8083" {
 			c.Header("Access-Control-Allow-Origin", origin)
 			c.Header("Vary", "Origin")
 			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")

@@ -1,0 +1,13 @@
+{
+  "timestamp_utc": "20261216T145815Z",
+  "cni": "calico",
+  "backend": "django",
+  "cache": "cache-enabled",
+  "test": "soak",
+  "vus": 20,
+  "duration": "30m",
+  "sleep_seconds": 1,
+  "git_commit": "b944603dada07447f658948fe181301c05a8818d",
+  "helm_revision": "5",
+  "node": "95m"
+}

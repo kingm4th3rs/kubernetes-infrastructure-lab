@@ -1,0 +1,10 @@
+{
+  "backend": "go",
+  "deployment": "employee-go-api",
+  "restart_started_utc": "2026-12-16T13:08:38Z",
+  "health_recovered_or_timeout_utc": "2026-12-16T13:08:50Z",
+  "restart_to_health_verification_seconds": 12,
+  "restart_command_succeeded": true,
+  "rollout_completed": true,
+  "health_recovered": true
+}

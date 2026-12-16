@@ -1,0 +1,10 @@
+{
+  "backend": "django",
+  "deployment": "employee-django-api",
+  "restart_started_utc": "2026-12-16T13:00:37Z",
+  "health_recovered_or_timeout_utc": "2026-12-16T13:00:50Z",
+  "restart_to_health_verification_seconds": 13,
+  "restart_command_succeeded": true,
+  "rollout_completed": true,
+  "health_recovered": true
+}

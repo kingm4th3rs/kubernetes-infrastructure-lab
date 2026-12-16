@@ -1,0 +1,13 @@
+{
+  "timestamp_utc": "20261215T193003Z",
+  "cni": "calico",
+  "backend": "go",
+  "cache": "cache-disabled",
+  "test": "smoke",
+  "vus": 1,
+  "duration": "10s",
+  "sleep_seconds": 1,
+  "git_commit": "b944603dada07447f658948fe181301c05a8818d",
+  "helm_revision": "4",
+  "node": "k8s-worker-01"
+}

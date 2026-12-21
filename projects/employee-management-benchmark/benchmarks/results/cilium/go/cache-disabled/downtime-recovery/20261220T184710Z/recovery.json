@@ -1,0 +1,11 @@
+{
+  "backend": "go",
+  "deployment": "employee-go-api",
+  "restart_started_utc": "2026-12-20T19:18:04Z",
+  "deployment_available_utc": "2026-12-20T19:18:16Z",
+  "restart_to_deployment_available_seconds": 12,
+  "restart_command_succeeded": true,
+  "rollout_completed": true,
+  "deployment_available": true,
+  "k6_monitor_target": "frontend_nodeport_health"
+}

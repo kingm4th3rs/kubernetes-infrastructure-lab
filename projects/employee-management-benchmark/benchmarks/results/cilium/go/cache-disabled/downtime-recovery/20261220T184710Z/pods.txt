@@ -1,0 +1,5 @@
+NAME                                       READY   STATUS    RESTARTS   AGE    IP             NODE            NOMINATED NODE   READINESS GATES
+employee-django-api-585d97fb4f-m4t6r       1/1     Running   0          81m    10.234.2.231   k8s-worker-01   <none>           <none>
+employee-django-frontend-584c86c64-qpzxf   1/1     Running   0          3h     10.234.2.129   k8s-worker-01   <none>           <none>
+employee-go-api-7dbcf66f9f-5n5j9           1/1     Running   0          163m   10.234.2.20    k8s-worker-01   <none>           <none>
+employee-go-frontend-6c8f58fdf6-vkrkr      1/1     Running   0          3h     10.234.2.24    k8s-worker-01   <none>           <none>

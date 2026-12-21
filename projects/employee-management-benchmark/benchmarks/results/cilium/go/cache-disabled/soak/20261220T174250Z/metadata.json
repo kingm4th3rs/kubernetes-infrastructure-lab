@@ -1,0 +1,16 @@
+{
+  "timestamp_utc": "20261220T174250Z",
+  "cni": "cilium",
+  "backend": "go",
+  "cache": "cache-disabled",
+  "cache_enabled": false,
+  "redis": "redis-ha",
+  "test": "soak",
+  "vus": 20,
+  "duration": "30m",
+  "sleep_seconds": 1,
+  "git_commit": "07821c6794557eb04202841f0c2eedb154faa94a",
+  "helm_revision": "5",
+  "node": "k8s-worker-01",
+  "frontend_base_url": "http://192.168.122.21:30081"
+}

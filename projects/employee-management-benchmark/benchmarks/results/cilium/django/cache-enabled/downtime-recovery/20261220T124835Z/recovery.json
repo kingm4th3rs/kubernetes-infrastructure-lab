@@ -1,0 +1,11 @@
+{
+  "backend": "django",
+  "deployment": "employee-django-api",
+  "restart_started_utc": "2026-12-20T12:49:44Z",
+  "deployment_available_utc": "2026-12-20T12:49:55Z",
+  "restart_to_deployment_available_seconds": 11,
+  "restart_command_succeeded": true,
+  "rollout_completed": true,
+  "deployment_available": true,
+  "k6_monitor_target": "frontend_nodeport_health"
+}

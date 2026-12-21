@@ -1,0 +1,16 @@
+{
+  "timestamp_utc": "20261219T185859Z",
+  "cni": "cilium",
+  "backend": "django",
+  "cache": "cache-disabled",
+  "cache_enabled": false,
+  "redis": "redis-ha",
+  "test": "downtime-recovery",
+  "vus": 1,
+  "duration": "8m",
+  "sleep_seconds": 1,
+  "git_commit": "07821c6794557eb04202841f0c2eedb154faa94a",
+  "helm_revision": "5",
+  "node": "78m",
+  "frontend_base_url": "http://192.168.122.21:30080"
+}

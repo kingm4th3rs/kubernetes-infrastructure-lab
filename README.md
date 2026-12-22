@@ -56,7 +56,7 @@ The lab is designed as a practical learning environment. It explores how the inf
 
 This is a **single-control-plane** cluster. The control plane and etcd are on the same VM, so the cluster does not have control-plane or etcd high availability.
 
-See [Lab environment](docs/environment.md) for software versions, platform releases, storage configuration, and live-state caveats. See [Virtualization and node bootstrap](docs/virtualization-and-node-bootstrap.md) for the VM build and Kubernetes node preparation walkthrough. See [Architecture](docs/architecture.md) for how the components connect.
+See [Lab environment](docs/environment.md) for software versions, platform releases, storage configuration, and live-state caveats. See [Virtualization and node bootstrap](docs/virtualization-and-node-bootstrap.md) for the VM build and Kubernetes node preparation walkthrough. See [Experiment history](docs/experiments.md) for the CNPG, RustFS, OpenEBS, and Redis Cluster experiments that were later removed. See [Architecture](docs/architecture.md) for how the components connect.
 
 ## Infrastructure history
 

@@ -204,7 +204,7 @@ The captured live configuration uses:
 | Per-node allocation | /24 |
 | kube-proxy replacement | enabled |
 
-The current pod IPs in the captured output (including 10.234.0.x and 10.234.2.x) match the Cilium pool. This is different from the old Calico subnet that remains in the Kubespray inventory.
+The current pod IPs in the captured output (including 10.234.0.x and 10.234.2.x) match the Cilium pool. This is different from the old Calico subnet that remains in the Kubespray inventory. The datapath, IPAM design, migration history, and Hubble setup are explained in [Cilium, eBPF, VXLAN, and Hubble](cilium-networking-and-hubble.md).
 
 Cilium kube-proxy replacement handles Kubernetes service forwarding through Cilium's eBPF datapath. Consequently, the old <code>kube_proxy_mode: ipvs</code> inventory value is not evidence that kube-proxy is currently running.
 

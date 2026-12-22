@@ -263,22 +263,17 @@ IPv4 forwarding allows the guest host to route IPv4 packets. The bridge netfilte
 
 ### 10.4 Install and configure containerd
 
-Containerd was installed on all three nodes. The default containerd configuration was generated, then the systemd cgroup driver was enabled:
+Kubespray installed containerd on the three nodes. The inventory pins the runtime to version `2.3.8` through `inventory/k8s-lab/group_vars/all/containerd.yml`.
 
-~~~bash
-sudo mkdir -p /etc/containerd
+The effective runtime configuration on all three nodes was checked on 22 December 2026 and contains:
 
-containerd config default | \
-  sudo tee /etc/containerd/config.toml > /dev/null
-
-sudo sed -i \
-  's/SystemdCgroup = false/SystemdCgroup = true/' \
-  /etc/containerd/config.toml
-
-sudo systemctl restart containerd
+~~~toml
+SystemdCgroup = true
 ~~~
 
-The systemd cgroup driver aligns containerd's cgroup resource management with the systemd-based host. The command history also shows verification of the CRI plugins and effective configuration after restart.
+The project command history includes inspection/generation of the default containerd configuration and enabling the systemd cgroup setting. The operator recalls that this may have been edited manually after Kubespray installed containerd, but the exact attribution is uncertain. This guide therefore records the verified effective setting rather than claiming with certainty who wrote it.
+
+The systemd cgroup driver aligns containerd's cgroup resource management with the systemd-based Ubuntu hosts. The runtime version, service state, CRI plugin, and effective cgroup configuration can be checked with:
 
 ~~~bash
 containerd --version
@@ -287,7 +282,7 @@ sudo ctr plugins ls | grep -i cri
 sudo containerd config dump | grep -i SystemdCgroup
 ~~~
 
-The live Kubernetes node snapshot from 22 December 2026 reports containerd 2.3.8 on all three machines.
+The live Kubernetes node snapshot from 22 December 2026 reports containerd 2.3.8 on all three machines. The full runtime selection and Kubespray installation process is documented in [Kubespray and Kubernetes deployment](kubespray-and-kubernetes-deployment.md).
 
 ## 11. Prepare Kubespray and Ansible
 

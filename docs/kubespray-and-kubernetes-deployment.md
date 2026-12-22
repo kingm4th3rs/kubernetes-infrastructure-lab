@@ -649,7 +649,7 @@ The kube-proxy component was removed during the Cilium transition because Cilium
 
 **Important rebuild warning:** do not run the current checked-in inventory unchanged against the live cluster expecting it to preserve the current Cilium setup. It still selects Calico and IPVS. Review or create a clearly versioned inventory for the desired CNI before using Kubespray for future changes.
 
-The detailed Cilium design, Helm values, migration backup, Hubble configuration, and benchmark conditions belong in a separate Cilium guide.
+The detailed eBPF datapath, VXLAN and IPAM design, kube-proxy replacement, Hubble components, migration backup, Helm inspection commands, and benchmark conditions are documented in [Cilium, eBPF, VXLAN, and Hubble](cilium-networking-and-hubble.md).
 
 ## 14. Recovery points and backup strategy
 

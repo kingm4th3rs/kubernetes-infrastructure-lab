@@ -358,9 +358,23 @@ The attached source paths reported by libvirt are:
 
 Each VM currently has a disk at target vda. The workers also have targets vdb and vdc, so the live attachment layout is not represented by the original one-system-disk-per-VM table alone. The three vda images and four worker auxiliary disk images are attached from the post-containerd-2.3.8-linstor-drbd snapshot directory.
 
-The attachment listing does not identify the virtual capacity, the QCOW2 backing chain, the guest partition or filesystem layout, or the intended use of worker vdb and vdc. In particular, do not label those disks as LINSTOR backing devices based only on their presence in the VM definition. Inspect both the image metadata and guest block devices before making that claim.
-
 The per-worker cloud-init seed ISOs remain attached as virtual CD-ROM media. The control-plane CD-ROM device has no media source in this capture.
+
+#### Guest-visible worker disk layout
+
+The following was verified by running <code>lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL</code> over SSH on both workers:
+
+| Guest device | Worker 01 | Worker 02 | Observed layout |
+|---|---:|---:|---|
+| <code>/dev/vda</code> | 40 GiB | 40 GiB | System disk. The main partition is approximately 39 GiB ext4 and mounted at <code>/</code>; there is also a 106 MiB vfat EFI partition at <code>/boot/efi</code> and a 913 MiB ext4 partition at <code>/boot</code>. |
+| <code>/dev/vdb</code> | 30 GiB | 30 GiB | Contains <code>/dev/vdb1</code>, a 30 GiB partition with an <code>LVM2_member</code> signature. |
+| <code>/dev/vdc</code> | 20 GiB | 20 GiB | Whole disk has an <code>LVM2_member</code> signature; <code>lsblk</code> shows no partition below it. |
+
+The two auxiliary disks are guest-visible LVM physical-volume candidates, not ordinary mounted filesystems. On both workers, the same output shows an LVM logical-volume tree containing volume group <code>linstor_vg</code>, thin pool <code>thinpool</code> (approximately 16 GiB data capacity), and DRBD-backed logical volumes. The observed device set contains two 5 GiB DRBD devices and nine 2 GiB DRBD devices per worker.
+
+The volume identifiers shown beneath the LVM thin pool are repeated across the two workers, with corresponding DRBD devices on each node. This matches the expected two-copy LINSTOR layout and the captured Kubernetes PVC inventory: two 5 GiB Patroni PVCs, three 2 GiB Redis Sentinel PVCs, and six 2 GiB retained Redis Cluster PVCs. These are storage replicas, not additional PostgreSQL or Redis application instances.
+
+**Physical-volume mapping still needs one more check.** The output labels both <code>/dev/vdb1</code> and <code>/dev/vdc</code> as <code>LVM2_member</code>, but the <code>lsblk</code> tree alone does not conclusively show whether both PVs belong to <code>linstor_vg</code> or which PV provides the thin-pool extents. Do not claim that both disks contribute capacity to the LINSTOR pool until this is confirmed with <code>pvs</code> and <code>lvs</code>.
 
 Useful follow-up inspection commands are:
 
@@ -370,8 +384,13 @@ for vm in k8s-cp-01 k8s-worker-01 k8s-worker-02; do
   virsh -c qemu:///system domblklist "$vm" --details
 done
 
-# Run inside each guest to identify partitions and mount points:
+# Run inside each worker to identify partitions and mount points:
 lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL
+
+# Map physical volumes to volume groups and logical-volume extents:
+pvs --units g -o pv_name,vg_name,pv_size,pv_free
+vgs --units g -o vg_name,pv_count,lv_count,vg_size,vg_free
+lvs -a --units g -o vg_name,lv_name,lv_size,lv_attr,devices
 
 # Inspect virtual capacity and backing-chain metadata for an image:
 qemu-img info --backing-chain /path/to/disk.qcow2

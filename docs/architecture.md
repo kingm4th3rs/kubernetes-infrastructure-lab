@@ -91,7 +91,7 @@ The first series of application benchmarks was executed with Calico. Those resul
 
 ### 4.2 Migration to Cilium
 
-The cluster was later migrated to Cilium. The currently deployed Cilium version is 1.20.2 and its captured values configure:
+The cluster was later migrated to Cilium. The currently deployed Cilium version is 1.20.2 and its captured values configure. The detailed explanation of eBPF, VXLAN, cluster-pool IPAM, kube-proxy replacement, Hubble, and the migration sequence is in [Cilium, eBPF, VXLAN, and Hubble](cilium-networking-and-hubble.md).
 
 - Routing mode: tunnel.
 - Tunnel protocol: VXLAN.

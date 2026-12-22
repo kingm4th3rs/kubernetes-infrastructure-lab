@@ -45,9 +45,9 @@ The history explicitly shows the marker file being read after the pod had been r
 
 OpenEBS was later removed to reduce resource consumption. The history records cleanup of the test workload and PVC/PV, removal of the test logical volume from `openebs-vg`, Helm uninstall, removal of the OpenEBS StorageClass and custom resources, and deletion of node labels used by OpenEBS.
 
-The current cluster snapshot confirms that OpenEBS is not active and LINSTOR is the only StorageClass currently registered.
+The current cluster snapshot confirms that OpenEBS is not active and LINSTOR is the only StorageClass currently registered. A later guest-level LVM inspection clarifies the storage cleanup boundary: both workers still have a 30 GiB physical volume (<code>/dev/vdb1</code>) assigned to <code>openebs-vg</code>, but the group has zero logical volumes and all 30 GiB free. The OpenEBS Kubernetes components and test LV were removed, while the empty LVM volume group and PV signature were left behind. This is residual disk configuration, not an active provisioner.
 
-The repository retains the OpenEBS values and test manifests for reference. They describe an alternative-storage experiment, not active prerequisites for the current cluster.
+The repository retains the OpenEBS values and test manifests for reference. They describe an alternative-storage experiment, not active prerequisites for the current cluster. Do not delete or repurpose the residual PV/VG without first confirming that the retained storage is no longer needed.
 
 ## 3. CloudNativePG and RustFS backup-storage experiment
 

@@ -86,7 +86,7 @@ All three vda sources, and the additional worker vdb/vdc sources, are currently 
 
 The worker cloud-init seed ISOs remain attached as virtual CD-ROM devices. The current output does not show media attached to the control-plane CD-ROM device.
 
-virsh domblklist reports attachment paths, not disk sizes. Use qemu-img info --backing-chain <image-path> or virsh domblkinfo <domain> <target> when documenting virtual capacity and backing relationships. Use lsblk inside each guest to identify how its disks are partitioned and mounted.
+virsh domblklist reports attachment paths, not disk sizes. Use qemu-img info --backing-chain IMAGE_PATH or virsh domblkinfo DOMAIN TARGET when documenting virtual capacity and backing relationships. Use lsblk inside each guest to identify how its disks are partitioned and mounted.
 
 ### 1.5 Libvirt connection: session versus system
 

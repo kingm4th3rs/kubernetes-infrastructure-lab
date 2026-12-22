@@ -84,17 +84,28 @@ The current disk attachments reported by virsh domblklist --details are:
 
 All three vda sources, and the additional worker vdb/vdc sources, are currently attached from the directory named backups/snapshots/post-containerd-2.3.8-linstor-drbd. The worker seed ISOs remain attached as virtual CD-ROM devices; the control-plane CD-ROM has no media source in this capture.
 
-Guest-side inspection on both workers confirmed the virtual disk layout:
+Guest-side inspection over SSH on both workers confirmed the virtual disk layout:
 
 | Guest device | Worker 01 | Worker 02 | Observed guest use |
 |---|---:|---:|---|
 | vda | 40 GiB | 40 GiB | Ubuntu system disk; roughly 39 GiB ext4 root partition, 106 MiB EFI partition, and 913 MiB ext4 /boot partition |
-| vdb | 30 GiB | 30 GiB | Contains a 30 GiB partition (vdb1) with an LVM2_member signature |
-| vdc | 20 GiB | 20 GiB | Whole disk has an LVM2_member signature; no partition table was shown |
+| vdb | 30 GiB | 30 GiB | 30 GiB partition (vdb1), an LVM physical volume assigned to the separate <code>openebs-vg</code> |
+| vdc | 20 GiB | 20 GiB | Whole disk is an LVM physical volume assigned to <code>linstor_vg</code>; no partition table was shown |
 
-The workers therefore have one 40 GiB OS disk and two additional virtual storage disks each. On both nodes, lsblk also displays an LVM stack containing volume group <code>linstor_vg</code>, a thin pool named <code>thinpool</code> with approximately 16 GiB of data capacity, and DRBD-backed logical volumes. The visible replicated volume set consists of two 5 GiB devices and nine 2 GiB devices on each worker. This matches the cluster's captured set of two Patroni claims, three Redis Sentinel claims, and six retained Redis Cluster claims. The repeated PVC identifiers and DRBD devices on both workers are consistent with the StorageClass's two-replica placement.
+LVM inspection with <code>pvs</code>, <code>vgs</code>, and <code>lvs</code> established the exact mapping on both workers:
 
-One detail remains unassigned: <code>lsblk</code> reports both <code>/dev/vdb1</code> and <code>/dev/vdc</code> as LVM physical-volume signatures, but this output alone does not unambiguously show which physical volumes are members of <code>linstor_vg</code> or which contributes extents to the thin pool. Run <code>pvs</code>, <code>vgs</code>, and <code>lvs</code> on each worker before documenting the exact physical-volume-to-volume-group mapping.
+| Worker | Physical volume | Volume group | PV size | Free in VG | Logical-volume count reported by vgs |
+|---|---|---|---:|---:|---:|
+| worker-01 | <code>/dev/vdc</code> | <code>linstor_vg</code> | 20 GiB | 4 GiB | 12 |
+| worker-01 | <code>/dev/vdb1</code> | <code>openebs-vg</code> | 30 GiB | 30 GiB | 0 |
+| worker-02 | <code>/dev/vdc</code> | <code>linstor_vg</code> | 20 GiB | 4 GiB | 12 |
+| worker-02 | <code>/dev/vdb1</code> | <code>openebs-vg</code> | 30 GiB | 30 GiB | 0 |
+
+The active LINSTOR volume group is backed only by <code>/dev/vdc</code> on each worker. Its <code>thinpool</code> data logical volume is 15.96 GiB, and approximately 4 GiB remains free in the volume group. Each worker has two 5 GiB and nine 2 GiB thin-provisioned PVC logical volumes (28 GiB aggregate virtual size). Their aggregate virtual size exceeds the thin-pool data capacity because the volumes are thin-provisioned; this does not mean 28 GiB of physical data is currently stored.
+
+The 30 GiB <code>/dev/vdb1</code> partition belongs to a separate <code>openebs-vg</code>. That group contains zero logical volumes and has all 30 GiB free on both workers. It is a retained LVM configuration from the earlier OpenEBS experiment, not an active OpenEBS installation. OpenEBS pods, its StorageClass, and operator components were removed; the underlying PV signature and empty volume group were not removed.
+
+The control-plane VM uses a separate Ubuntu LVM layout: <code>/dev/vda3</code> is the sole physical volume in <code>ubuntu-vg</code> (36.95 GiB). The group contains <code>ubuntu-lv</code> (30.47 GiB) and has 6.47 GiB free. Its disk also contains a 1 GiB EFI partition and a 2 GiB ext4 <code>/boot</code> partition. No LINSTOR or OpenEBS volume group was reported on the control-plane node.
 
 virsh domblklist reports attachment paths, not guest-visible sizes or QCOW2 backing relationships. Use qemu-img info --backing-chain IMAGE_PATH or virsh domblkinfo DOMAIN TARGET to inspect hypervisor-side image metadata. Use lsblk and LVM inspection commands inside each guest to inspect the guest-side storage stack.
 
@@ -257,7 +268,7 @@ The PVC snapshot showed:
 
 The six Redis Cluster claims are retained storage remnants, not active Redis Cluster pods. Because the StorageClass uses <code>Retain</code>, deleting a claim does not automatically mean its backing data is discarded. Inspect PV reclaim state and LINSTOR resources before deleting retained data.
 
-OpenEBS LVM was installed and tested as an alternative local storage solution, then removed to reduce resource usage. The captured live cluster had only the LINSTOR StorageClass and no OpenEBS pods.
+OpenEBS LVM was installed and tested as an alternative local storage solution, then its Kubernetes components and test workload were removed to reduce resource usage. The captured live cluster has only the LINSTOR StorageClass and no OpenEBS pods. The worker LVM inspection nevertheless found an empty <code>openebs-vg</code> on each worker, backed by <code>/dev/vdb1</code> (30 GiB, zero logical volumes, all space free). This is residual guest disk/LVM configuration, not a running OpenEBS storage provisioner.
 
 ## 7. PostgreSQL and Patroni
 
@@ -312,7 +323,7 @@ Keeping the cluster lightweight is a deliberate design choice. Technologies were
 |---|---|---|
 | Calico | Original CNI and first benchmark environment | Replaced by Cilium |
 | Cilium | eBPF CNI, VXLAN, kube-proxy replacement, Hubble | Active |
-| OpenEBS LVM | Alternative local persistent storage | Removed; no StorageClass or pods reported |
+| OpenEBS LVM | Alternative local persistent storage | Software and StorageClass removed; empty <code>openebs-vg</code> remains on both workers |
 | CloudNativePG | PostgreSQL operator experiment | Removed; CNPG CRDs and operator pods absent |
 | Redis Cluster | Redis Cluster topology | Not running; six old PVCs remain Bound |
 | Redis Sentinel | Redis replication and failover coordination | Active |

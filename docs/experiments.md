@@ -129,6 +129,8 @@ Removing the application release does not automatically delete retained claims o
 
 ## 5. Redis Sentinel selected for the active application stack
 
+The active LINSTOR-backed PVC configuration and storage-replication architecture are explained in [Persistent storage with Piraeus, LINSTOR, and DRBD](persistent-storage-piraeus-linstor-drbd.md).
+
 After the Redis Cluster experiment, Redis Sentinel was chosen for the employee-management application's cache layer.
 
 The active Helm release uses Redis replication with Sentinel enabled. Its values configure a Sentinel master set named `mymaster`, quorum 2, AOF persistence, and LINSTOR-backed 2 GiB storage for each Redis data pod.

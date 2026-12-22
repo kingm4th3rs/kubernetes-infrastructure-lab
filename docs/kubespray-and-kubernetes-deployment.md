@@ -4,7 +4,7 @@ This guide explains how the lab's Ubuntu nodes were prepared, how Kubespray and 
 
 > **Historical reference:** the first successful Kubernetes deployment used Kubespray `v2.32.0` and Kubernetes `v1.36.4`. Current live-state checks described here were captured on 22 December 2026. The checked-in inventory still contains the original Calico/IPVS settings, while the live cluster uses Cilium. Do not treat the original inventory as a ready-to-run description of the current cluster without reviewing the CNI and kube-proxy settings.
 
-Passwords, private keys, kubeconfig contents, generated certificate keys, populated Kubernetes Secrets, and database contents are deliberately omitted. The backup directory contains credential-bearing and data-bearing artifacts; it is not a documentation source to publish wholesale.
+Passwords, private keys, kubeconfig contents, generated certificate keys, populated Kubernetes Secrets, and database contents are deliberately omitted. The backup directory contains credential-bearing and data-bearing artifacts; it is not a documentation source to publish wholesale. For the chronological preparation process up to the point before running `cluster.yml`, see [Before Kubernetes: host, VM, and node preparation](pre-kubernetes-host-and-vm-preparation.md).
 
 ## 1. Why Kubespray?
 

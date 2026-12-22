@@ -575,13 +575,20 @@ For a tighter benchmark, equalize API resource requests/limits, database connect
 
 ## 11. Results currently retained in the repository
 
-The Calico report is generated from the archived k6 summaries, metadata, status, and recovery files:
+The Calico-only report is generated from the archived k6 summaries, metadata, status, and recovery files:
 
 <code>benchmarks/reports/calico-benchmark-report.md</code>
 
 The report records separate outcomes for Django and Go under cache-enabled and cache-disabled modes. It includes failures and notes where old cache-disabled status files were missing and the final status was inferred from k6 thresholds.
 
-Cilium runs are retained as raw artifacts below <code>benchmarks/results/cilium/</code>. The repository tree currently contains a Calico summary report, but not an equivalent generated Cilium summary report. Avoid presenting an informal selection of Cilium runs as a final consolidated comparison.
+Cilium runs are retained as raw artifacts below <code>benchmarks/results/cilium/</code>. The matched [Calico and Cilium comparison report](benchmarks/reports/cni-comparison-report.md) now compares 40 backend/cache/workload combinations, selecting the latest completed Cilium run for each combination. The [comparison CSV](benchmarks/reports/cni-comparison-results.csv) contains the per-case metrics. The report is descriptive rather than causal because the campaigns used different application commits, dates, Helm revisions, and other runtime conditions. It does not claim that the CNI alone caused the observed differences.
+
+Regenerate the comparison after adding new run artifacts with:
+
+~~~bash
+cd projects/employee-management-benchmark/benchmarks
+python3 generate_cni_comparison_report.py
+~~~
 
 ## 12. Project layout
 
@@ -634,6 +641,8 @@ employee-management-benchmark/
 - A passing k6 threshold does not prove correctness of every employee workflow or prove database failover.
 
 ## 14. Related infrastructure documentation
+
+- [Matched Calico/Cilium benchmark comparison](benchmarks/reports/cni-comparison-report.md)
 
 - [Lab architecture](../../docs/architecture.md)
 - [PostgreSQL HA with Patroni and Redis Sentinel](../../docs/database-ha-patroni-redis-sentinel.md)

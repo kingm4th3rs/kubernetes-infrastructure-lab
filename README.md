@@ -91,7 +91,7 @@ The application includes employee and administrator roles, clock-in/clock-out, a
 
 The benchmark runner uses k6 to execute smoke, baseline, load, stress, spike, soak, breakpoint, availability, and controlled downtime/recovery scenarios. It supports cache-enabled and cache-disabled modes using Redis Sentinel. When the target is <code>both</code>, Django and Go are tested sequentially, not simultaneously.
 
-Start with the [Employee Management Benchmark README](projects/employee-management-benchmark/README.md).
+Start with the [Employee Management Benchmark project](projects/employee-management-benchmark/).
 
 ## Repository map
 

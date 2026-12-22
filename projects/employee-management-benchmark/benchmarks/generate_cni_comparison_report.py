@@ -60,6 +60,7 @@ def threshold_failure(metrics: dict[str, Any]) -> bool | None:
 def run_record(cni: str, summary_path: Path) -> dict[str, Any]:
     folder = summary_path.parent
     metadata = read_json(folder / "metadata.json")
+    relative_parts = folder.relative_to(RESULTS / cni).parts
     summary = read_json(summary_path)
     metrics = summary.get("metrics", {})
     status_text = read_text(folder / "status.txt")
@@ -77,9 +78,9 @@ def run_record(cni: str, summary_path: Path) -> dict[str, Any]:
     timestamp = metadata.get("timestamp_utc") or folder.name
     return {
         "cni": cni,
-        "backend": metadata.get("backend", folder.parts[-5]),
-        "cache": metadata.get("cache", folder.parts[-4]),
-        "test": metadata.get("test", folder.parts[-3]),
+        "backend": metadata.get("backend", relative_parts[0] if len(relative_parts) > 0 else ""),
+        "cache": metadata.get("cache", relative_parts[1] if len(relative_parts) > 1 else ""),
+        "test": metadata.get("test", relative_parts[2] if len(relative_parts) > 2 else ""),
         "timestamp": timestamp,
         "status": status,
         "threshold_failure": failed_threshold,
@@ -156,7 +157,7 @@ def status_counts(records: list[dict[str, Any]]) -> Counter:
 
 def generate() -> tuple[Path, Path]:
     REPORTS.mkdir(parents=True, exist_ok=True)
-    attempts: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    attempts: dict[tuple[str, str, str, str], list[dict[str, Any]]] = defaultdict(list)
     total_attempts: Counter = Counter()
 
     for cni in CNI_ORDER:

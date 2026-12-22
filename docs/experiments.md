@@ -18,7 +18,7 @@ The cluster was later migrated to Cilium. Cilium is now the active CNI and the l
 
 The captured active settings include VXLAN tunnel routing, cluster-pool IPAM using 10.234.0.0/16, per-node pod allocation of /24, and kube-proxy replacement. Hubble is enabled with Relay and UI.
 
-The command history records a migration-preparation stage that backed up Kubernetes and Helm state and inspected the existing Calico IP pools and node CNI configuration before changing networking. The final migration procedure should be documented from the final Cilium values and inventory, not reconstructed from isolated troubleshooting commands.
+The command history records a migration-preparation stage that backed up Kubernetes and Helm state and inspected the existing Calico IP pools and node CNI configuration before changing networking. The detailed networking design, observed live configuration, Hubble operation, and benchmark implications are documented in [Cilium, eBPF, VXLAN, and Hubble](cilium-networking-and-hubble.md). The exact intermediate commands and failed Helm values were not fully preserved, so the guide distinguishes the confirmed high-level sequence from unreconstructed implementation details.
 
 ### Hubble and benchmark runs
 

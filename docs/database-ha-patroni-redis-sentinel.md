@@ -559,9 +559,9 @@ The storage architecture, LVM thin provisioning, CSI lifecycle, and DRBD behavio
 
 ## 12. Further reading
 
-- [Patroni: Using Patroni with Kubernetes](https://patroni.readthedocs.io/en/latest/kubernetes.html) — Kubernetes Endpoints/ConfigMaps as a DCS.
-- [Patroni REST API](https://patroni.readthedocs.io/en/latest/rest_api.html) — health, liveness, and readiness endpoints.
-- [Patroni YAML configuration](https://patroni.readthedocs.io/en/latest/yaml_configuration.html) — Kubernetes and PostgreSQL settings.
+- [Patroni: Using Patroni with Kubernetes](https://patroni.github.io/REL_4_1/kubernetes.html) — Kubernetes Endpoints/ConfigMaps as a DCS.
+- [Patroni REST API](https://patroni.github.io/REL_4_1/rest_api.html) — health, liveness, and readiness endpoints.
+- [Patroni YAML configuration](https://patroni.github.io/REL_4_1/yaml_configuration.html) — Kubernetes and PostgreSQL settings.
 - [PostgreSQL streaming replication](https://www.postgresql.org/docs/18/warm-standby.html) — primary/standby WAL streaming concepts.
 - [Redis Sentinel documentation](https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/) — monitoring, quorum, failover authorization, and client discovery.
-- [Bitnami Redis chart documentation](https://github.com/bitnami/charts/tree/main/bitnami/redis) — replication and Sentinel chart behavior.
+- [Bitnami Redis chart documentation](https://artifacthub.io/packages/helm/bitnami/redis/28.3.17) — replication and Sentinel chart behavior.

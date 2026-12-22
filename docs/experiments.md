@@ -129,6 +129,8 @@ Removing the application release does not automatically delete retained claims o
 
 ## 5. Redis Sentinel selected for the active application stack
 
+The current database/cache architecture, application endpoints, and failover behavior are documented in [PostgreSQL HA with Patroni and Redis Sentinel](database-ha-patroni-redis-sentinel.md).
+
 The active LINSTOR-backed PVC configuration and storage-replication architecture are explained in [Persistent storage with Piraeus, LINSTOR, and DRBD](persistent-storage-piraeus-linstor-drbd.md).
 
 After the Redis Cluster experiment, Redis Sentinel was chosen for the employee-management application's cache layer.

@@ -85,13 +85,13 @@ The application lives in <code>projects/employee-management-benchmark</code>. It
 - Django REST Framework / Python.
 - Go / Gin / GORM.
 
-The two backends provide the same main workflows and use a shared React/TypeScript frontend source. Separate frontend deployments and nginx proxy configurations direct traffic to the matching API.
+The same browser workflows are used against either API. Kubernetes deploys two frontend entry points with distinct Nginx proxy configurations (Django NodePort 30080 and Go NodePort 30081); the source and page components remain shared.
 
 The application includes employee and administrator roles, clock-in/clock-out, attendance history, leave requests, and administrative dashboards/review workflows.
 
 The benchmark runner uses k6 to execute smoke, baseline, load, stress, spike, soak, breakpoint, availability, and controlled downtime/recovery scenarios. It supports cache-enabled and cache-disabled modes using Redis Sentinel. When the target is <code>both</code>, Django and Go are tested sequentially, not simultaneously.
 
-Start with the [Employee Management Benchmark project](projects/employee-management-benchmark/).
+Start with the [WorkSync project README](projects/employee-management-benchmark/README.md).
 
 ## Repository map
 

@@ -56,7 +56,7 @@ The lab is designed as a practical learning environment. It explores how the inf
 
 This is a **single-control-plane** cluster. The control plane and etcd are on the same VM, so the cluster does not have control-plane or etcd high availability.
 
-See [Lab environment](docs/environment.md) for the provisioning history, addressing plan, software versions, current Helm releases, storage configuration, and live-state caveats. See [Architecture](docs/architecture.md) for how the components connect.
+See [Lab environment](docs/environment.md) for software versions, platform releases, storage configuration, and live-state caveats. See [Virtualization and node bootstrap](docs/virtualization-and-node-bootstrap.md) for the VM build and Kubernetes node preparation walkthrough. See [Architecture](docs/architecture.md) for how the components connect.
 
 ## Infrastructure history
 
@@ -140,7 +140,7 @@ kubectl get pods -n kube-system | grep -E 'cilium|hubble'
 - Redis Cluster was previously installed/tested, but is not running now. Six PVCs with Redis Cluster naming remain Bound because the LINSTOR StorageClass uses a Retain policy.
 - The latest Patroni snapshot showed patroni-0 as Leader on Worker 02 and patroni-1 as Replica on Worker 01. patroni-1 was Running but not Ready (0/1). Patroni reported zero replication lag, while earlier logs showed a local replication-authentication error. These are separate signals and require further diagnosis.
 - The benchmark placement design aimed to put the PostgreSQL primary on Worker 01 to match the Calico test placement. That is not the role placement in the latest captured snapshot; the current leader is on Worker 02.
-- VM sizing is not yet documented. A virsh query through the default libvirt connection returned no domains, so the correct connection URI still needs to be identified.
+- The uploaded command history records the initial VM definitions as 2 vCPUs, 4 GiB RAM, and a 40 GiB virtual disk per VM. The default libvirt URI is `qemu:///session`, but the lab VMs are registered under `qemu:///system`; use the latter to inspect them.
 
 ## Reproducibility and safety
 

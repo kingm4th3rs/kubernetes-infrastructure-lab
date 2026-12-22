@@ -246,6 +246,8 @@ Metrics Server exposes recent resource metrics to Kubernetes consumers. It is no
 
 ## 6. Persistent storage
 
+For the full storage architecture—including worker disk layout, Piraeus components, LINSTOR CSI provisioning, DRBD replication, LVM thin-pool capacity, and safe troubleshooting commands—see [Persistent storage with Piraeus, LINSTOR, and DRBD](persistent-storage-piraeus-linstor-drbd.md).
+
 The active StorageClass is <code>linstor-replicated</code>.
 
 | Property | Value |

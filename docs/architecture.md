@@ -119,6 +119,8 @@ Hubble, Relay, and UI were running in the latest snapshot. Hubble was temporaril
 
 ## 5. Persistent storage: Piraeus and LINSTOR
 
+For the detailed explanation of the storage components, DRBD and LVM-thin layers, PVC lifecycle, capacity accounting, and inspection commands, see [Persistent storage with Piraeus, LINSTOR, and DRBD](persistent-storage-piraeus-linstor-drbd.md).
+
 Piraeus Operator manages LINSTOR resources in Kubernetes. LINSTOR CSI dynamically provisions persistent volumes. The cluster's storage pool is backed by LVM thin provisioning and the configured nodes are selected with the label:
 
 ~~~text

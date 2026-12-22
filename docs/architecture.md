@@ -66,7 +66,7 @@ The control-plane disk was created as a libvirt QCOW2 volume. Worker OS disks we
 
 ## 3. Kubernetes provisioning and node roles
 
-Kubespray and Ansible are used to prepare the Ubuntu nodes and install Kubernetes. The inventory defines:
+Kubespray and Ansible are used to prepare the Ubuntu nodes and install Kubernetes. The detailed bootstrap process, inventory explanation, version selection, original Calico deployment, and later CNI transition are documented in [Kubespray and Kubernetes deployment](kubespray-and-kubernetes-deployment.md). The inventory defines:
 
 - <code>k8s-cp-01</code> as the control-plane node and etcd member.
 - <code>k8s-worker-01</code> and <code>k8s-worker-02</code> as worker nodes.

@@ -1,6 +1,6 @@
 # Virtualization and Node Bootstrap
 
-This guide records how the lab VMs were created and prepared before Kubespray installed Kubernetes. It is based on the repository configuration and the uploaded host command history. Passwords, private keys, tokens, populated Kubernetes Secrets, and other security material are intentionally excluded.
+This guide records how the lab VMs were created and prepared before Kubespray installed Kubernetes. It is based on the repository configuration and the uploaded host command history. Passwords, private keys, tokens, populated Kubernetes Secrets, and other security material are intentionally excluded. For the full chronological preparation sequence and final pre-install checklist, see [Before Kubernetes: host, VM, and node preparation](pre-kubernetes-host-and-vm-preparation.md).
 
 ## 1. Host virtualization stack
 

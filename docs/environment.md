@@ -82,11 +82,21 @@ The current disk attachments reported by virsh domblklist --details are:
 | k8s-worker-02 | vdc | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-02-vdc.qcow2 |
 | k8s-worker-02 | sda | cdrom | /mnt/k8s-lab/cloud-init/k8s-worker-02/seed.iso |
 
-All three vda sources, and the additional worker vdb/vdc sources, are currently attached from the directory named backups/snapshots/post-containerd-2.3.8-linstor-drbd. This records the paths reported by libvirt; it does not establish the virtual capacity, QCOW2 backing chain, guest partition layout, mount point, or purpose of each additional worker disk. Do not assume that vdb and vdc are LINSTOR data disks without checking the guest and host disk metadata.
+All three vda sources, and the additional worker vdb/vdc sources, are currently attached from the directory named backups/snapshots/post-containerd-2.3.8-linstor-drbd. The worker seed ISOs remain attached as virtual CD-ROM devices; the control-plane CD-ROM has no media source in this capture.
 
-The worker cloud-init seed ISOs remain attached as virtual CD-ROM devices. The current output does not show media attached to the control-plane CD-ROM device.
+Guest-side inspection on both workers confirmed the virtual disk layout:
 
-virsh domblklist reports attachment paths, not disk sizes. Use qemu-img info --backing-chain IMAGE_PATH or virsh domblkinfo DOMAIN TARGET when documenting virtual capacity and backing relationships. Use lsblk inside each guest to identify how its disks are partitioned and mounted.
+| Guest device | Worker 01 | Worker 02 | Observed guest use |
+|---|---:|---:|---|
+| vda | 40 GiB | 40 GiB | Ubuntu system disk; roughly 39 GiB ext4 root partition, 106 MiB EFI partition, and 913 MiB ext4 /boot partition |
+| vdb | 30 GiB | 30 GiB | Contains a 30 GiB partition (vdb1) with an LVM2_member signature |
+| vdc | 20 GiB | 20 GiB | Whole disk has an LVM2_member signature; no partition table was shown |
+
+The workers therefore have one 40 GiB OS disk and two additional virtual storage disks each. On both nodes, lsblk also displays an LVM stack containing volume group <code>linstor_vg</code>, a thin pool named <code>thinpool</code> with approximately 16 GiB of data capacity, and DRBD-backed logical volumes. The visible replicated volume set consists of two 5 GiB devices and nine 2 GiB devices on each worker. This matches the cluster's captured set of two Patroni claims, three Redis Sentinel claims, and six retained Redis Cluster claims. The repeated PVC identifiers and DRBD devices on both workers are consistent with the StorageClass's two-replica placement.
+
+One detail remains unassigned: <code>lsblk</code> reports both <code>/dev/vdb1</code> and <code>/dev/vdc</code> as LVM physical-volume signatures, but this output alone does not unambiguously show which physical volumes are members of <code>linstor_vg</code> or which contributes extents to the thin pool. Run <code>pvs</code>, <code>vgs</code>, and <code>lvs</code> on each worker before documenting the exact physical-volume-to-volume-group mapping.
+
+virsh domblklist reports attachment paths, not guest-visible sizes or QCOW2 backing relationships. Use qemu-img info --backing-chain IMAGE_PATH or virsh domblkinfo DOMAIN TARGET to inspect hypervisor-side image metadata. Use lsblk and LVM inspection commands inside each guest to inspect the guest-side storage stack.
 
 ### 1.5 Libvirt connection: session versus system
 

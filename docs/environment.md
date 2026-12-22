@@ -276,7 +276,7 @@ Keeping the cluster lightweight is a deliberate design choice. Technologies were
 | Patroni | PostgreSQL HA using Kubernetes DCS | Active; replica readiness issue noted above |
 | RustFS | S3-compatible storage manifest for CNPG object-store integration | Manifest exists; current deployment not verified |
 
-These manifests are retained as learning and experiment records. Before reapplying any of them, check namespace assumptions, image references, CRDs, storage classes, network allow-lists, and compatibility with the current cluster.
+These manifests are retained as learning and experiment records. The uploaded command history adds important context: OpenEBS LVM passed a persistence-marker check across pod recreation; CloudNativePG was deployed with one instance alongside the Barman Cloud plugin and a RustFS ObjectStore; and Redis Cluster was installed as a six-node experiment before being uninstalled. See [Experiment history](experiments.md) for the full test and cleanup sequence. Before reapplying any of these components, check namespace assumptions, image references, CRDs, storage classes, network policies, PVC retention, and compatibility with the current cluster.
 
 ## 10. Commands to refresh the environment snapshot
 

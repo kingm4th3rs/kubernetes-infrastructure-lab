@@ -265,6 +265,8 @@ The StorageClass does not set an access mode. The consuming PVCs request <code>R
 
 ## 8. How the applications use LINSTOR
 
+For the database-level behavior above the PVC layer—including Patroni, PostgreSQL WAL replication, Redis Sentinel, and application service discovery—see [PostgreSQL HA with Patroni and Redis Sentinel](database-ha-patroni-redis-sentinel.md).
+
 The active applications use separate persistent claims.
 
 ### 8.1 PostgreSQL with Patroni

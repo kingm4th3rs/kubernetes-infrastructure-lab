@@ -1,75 +1,60 @@
-# React + TypeScript + Vite
+# WorkSync shared frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This directory contains the single React/TypeScript frontend used by both WorkSync backend implementations.
 
-Currently, two official plugins are available:
+The same frontend source and page components are deployed against:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Django API through the Django frontend deployment.
+- Go API through the Go frontend deployment.
 
-## React Compiler
+The Kubernetes Deployments have separate Nginx ConfigMaps so requests under `/api/` are proxied to the matching backend Service. This is a shared frontend codebase, not two independently maintained frontends.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Main source areas
 
-## Expanding the ESLint configuration
+| Path | Purpose |
+|---|---|
+| `src/App.tsx` | Browser routes and role-based page groups |
+| `src/api/` | Shared Axios client and API request helpers |
+| `src/context/AuthContext.tsx` | Login state, session restoration, and logout |
+| `src/components/ProtectedRoute.tsx` | Employee/admin route protection |
+| `src/pages/employee/` | Employee dashboard, attendance, leave, and profile |
+| `src/pages/admin/` | Admin dashboard, employee list, attendance, leave review, and profile |
+| `.env.example` | Default Vite API base URL for local development |
+| `Dockerfile` | Vite production build packaged in Nginx |
+| `nginx.conf` | Base Nginx configuration used in the frontend image |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Development
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+From this directory:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+~~~bash
+cp .env.example .env
+npm ci
+npm run dev
+~~~
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+The example file sets `VITE_API_BASE_URL=http://localhost:8000`. Change it to the backend address being tested before starting Vite.
 
-```
+Build and lint:
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+~~~bash
+npm run lint
+npm run build
+~~~
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+The Dockerfile accepts `VITE_API_BASE_URL` as a build argument. Vite embeds that value into the static bundle during the image build, so changing a container environment variable after the image has been built does not rewrite it.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Backend-specific Kubernetes routing
 
-```
+The Helm chart creates two frontend Deployments from the shared source images and mounts different Nginx configuration ConfigMaps:
+
+- `employee-django-nginx` proxies `/api/` to `employee-django-api:8000`.
+- `employee-go-nginx` proxies `/api/` to `employee-go-api:8080`.
+
+The frontend NodePorts in the captured lab are 30080 (Django) and 30081 (Go).
+
+## More documentation
+
+See the [WorkSync project README](../README.md) for the application features, both backend implementations, API route compatibility, and benchmark instructions.
+
+See the [WorkSync deployment and benchmarking guide](../../../docs/work-sync-application-and-benchmarking.md) for the end-to-end request paths, Helm deployment, k6 scenarios, result layout, and benchmark fairness caveats.

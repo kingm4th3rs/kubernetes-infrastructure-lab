@@ -181,6 +181,8 @@ Because the LINSTOR StorageClass uses a <code>Retain</code> reclaim policy, remo
 
 ## 6. PostgreSQL HA: Patroni
 
+For the full explanation of Patroni's Kubernetes DCS, PostgreSQL streaming replication, role-based Services, Redis Sentinel quorum, and application connection settings, see [PostgreSQL HA with Patroni and Redis Sentinel](database-ha-patroni-redis-sentinel.md).
+
 The current PostgreSQL deployment is a two-member Patroni StatefulSet in namespace <code>databases</code>. Each member uses its own 5 GiB LINSTOR PVC. Required pod anti-affinity is configured to spread the two members across separate nodes.
 
 Patroni uses the Kubernetes API (endpoints) as its distributed configuration store. It monitors PostgreSQL, coordinates leader election, manages streaming replication configuration, exposes health endpoints, and can promote a replica when failover conditions are satisfied.

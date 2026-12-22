@@ -157,7 +157,7 @@ There is one control-plane node and one etcd member. This is a single-control-pl
 | Guest OS | Ubuntu 24.04.5 LTS |
 | Guest kernel | 6.8.0-155-generic |
 
-Kubespray and Ansible are used to configure the machines and install Kubernetes. The repository contains:
+Kubespray and Ansible are used to configure the machines and install Kubernetes. The initial deployment, inventory design, version selection, and CNI transition are covered in [Kubespray and Kubernetes deployment](kubespray-and-kubernetes-deployment.md). The repository contains:
 
 - <code>inventory/k8s-lab/inventory.ini</code> — node inventory and SSH user.
 - <code>inventory/k8s-lab/group_vars/</code> — Kubernetes and networking variables.

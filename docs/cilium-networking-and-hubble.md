@@ -612,13 +612,13 @@ The repository's Cilium inventory file is not a complete live values file. Befor
 
 The following Cilium documentation covers the concepts used in this lab:
 
-- [Cilium introduction and architecture](https://docs.cilium.io/en/v1.20/overview/intro/)
-- [Cilium component overview](https://docs.cilium.io/en/v1.20/overview/component-overview/)
-- [Installation with Helm](https://docs.cilium.io/en/v1.20/installation/k8s-install-helm/)
-- [Cluster-pool IPAM](https://docs.cilium.io/en/v1.20/network/kubernetes/ipam-cluster-pool/)
-- [Kubernetes without kube-proxy](https://docs.cilium.io/en/v1.20/network/kubernetes/kubeproxy-free/)
-- [Hubble setup and observability](https://docs.cilium.io/en/v1.20/observability/)
-- [Cilium metrics](https://docs.cilium.io/en/v1.20/observability/metrics/)
+- [Cilium introduction and architecture](https://docs.cilium.io/en/stable/overview/intro/)
+- [Cilium component overview](https://docs.cilium.io/en/stable/overview/component-overview/)
+- [Installation with Helm](https://docs.cilium.io/en/stable/installation/k8s-install-helm/)
+- [Cluster-pool IPAM](https://docs.cilium.io/en/stable/network/kubernetes/ipam-cluster-pool/)
+- [Kubernetes without kube-proxy](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
+- [Hubble setup and observability](https://docs.cilium.io/en/stable/gettingstarted/hubble_setup/)
+- [Cilium metrics](https://docs.cilium.io/en/stable/observability/metrics/)
 - [Kubespray repository](https://github.com/kubernetes-sigs/kubespray)
 
 The installed chart in this lab is 1.20.2. When operating it, select documentation and release notes appropriate to the installed version rather than assuming that a newer stable chart has identical defaults.

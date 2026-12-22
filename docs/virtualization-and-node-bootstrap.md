@@ -323,9 +323,64 @@ The history also records pre-Kubespray VM snapshots. These snapshots provided re
 
 The repository helper `scripts/deploy-cluster.sh` invokes Kubespray's `cluster.yml` playbook using the lab inventory. See [Lab environment](environment.md) for the original Calico bootstrap variables and their difference from the current Cilium networking state.
 
-## 12. Historical creation values and current guest state
+## 12. Verified current VM definitions and guest state
 
-The vCPU, RAM, and disk capacities above come from the original `virt-install` and `qemu-img` commands in the uploaded history. The current libvirt domain definitions should still be checked through `qemu:///system` before assuming no later resizing or hardware edits were made.
+The following libvirt values were captured on 22 December 2026 with virsh -c qemu:///system dominfo and domblklist --details. Unlike the original creation commands in Sections 4–8, these are observations of the VM definitions currently registered with libvirt.
+
+### 12.1 Current compute and domain state
+
+| VM | State | vCPU | Maximum memory | Persistent | Autostart |
+|---|---|---:|---:|---|---|
+| k8s-cp-01 | running | 2 | 4096 MiB (4 GiB) | yes | disabled |
+| k8s-worker-01 | running | 2 | 4096 MiB (4 GiB) | yes | disabled |
+| k8s-worker-02 | running | 2 | 4096 MiB (4 GiB) | yes | disabled |
+
+Libvirt also reported Used memory as 4,194,304 KiB for each VM in this capture. Treat this as the value reported by dominfo; it is not a substitute for inspecting guest-level memory pressure with tools such as free or Kubernetes metrics.
+
+Autostart is disabled on all three domains. The VMs were running when inspected, but their definitions are not configured to start automatically through libvirt when the host starts.
+
+### 12.2 Currently attached virtual disks and installation media
+
+The attached source paths reported by libvirt are:
+
+| VM | Target | Device | Source |
+|---|---|---|---|
+| k8s-cp-01 | vda | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-cp-01-vda.qcow2 |
+| k8s-cp-01 | sda | cdrom | No media source shown |
+| k8s-worker-01 | vda | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-01-vda.qcow2 |
+| k8s-worker-01 | vdb | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-01-vdb.qcow2 |
+| k8s-worker-01 | vdc | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-01-vdc.qcow2 |
+| k8s-worker-01 | sda | cdrom | /mnt/k8s-lab/cloud-init/k8s-worker-01/seed.iso |
+| k8s-worker-02 | vda | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-02-vda.qcow2 |
+| k8s-worker-02 | vdb | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-02-vdb.qcow2 |
+| k8s-worker-02 | vdc | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-02-vdc.qcow2 |
+| k8s-worker-02 | sda | cdrom | /mnt/k8s-lab/cloud-init/k8s-worker-02/seed.iso |
+
+Each VM currently has a disk at target vda. The workers also have targets vdb and vdc, so the live attachment layout is not represented by the original one-system-disk-per-VM table alone. The three vda images and four worker auxiliary disk images are attached from the post-containerd-2.3.8-linstor-drbd snapshot directory.
+
+The attachment listing does not identify the virtual capacity, the QCOW2 backing chain, the guest partition or filesystem layout, or the intended use of worker vdb and vdc. In particular, do not label those disks as LINSTOR backing devices based only on their presence in the VM definition. Inspect both the image metadata and guest block devices before making that claim.
+
+The per-worker cloud-init seed ISOs remain attached as virtual CD-ROM media. The control-plane CD-ROM device has no media source in this capture.
+
+Useful follow-up inspection commands are:
+
+~~~bash
+for vm in k8s-cp-01 k8s-worker-01 k8s-worker-02; do
+  echo "========== $vm | LIBVIRT DISKS =========="
+  virsh -c qemu:///system domblklist "$vm" --details
+done
+
+# Run inside each guest to identify partitions and mount points:
+lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL
+
+# Inspect virtual capacity and backing-chain metadata for an image:
+qemu-img info --backing-chain /path/to/disk.qcow2
+
+# Inspect libvirt's view of a particular virtual disk:
+virsh -c qemu:///system domblkinfo k8s-worker-01 vdb
+~~~
+
+### 12.3 Current guest and Kubernetes state
 
 The captured Kubernetes node state reports:
 
@@ -335,4 +390,4 @@ The captured Kubernetes node state reports:
 | k8s-worker-01 | 192.168.122.21 | Ubuntu 24.04.5 LTS | 6.8.0-155-generic | v1.36.4 | containerd 2.3.8 |
 | k8s-worker-02 | 192.168.122.22 | Ubuntu 24.04.5 LTS | 6.8.0-155-generic | v1.36.4 | containerd 2.3.8 |
 
-This table represents guest/Kubernetes state, not a replacement for inspecting the current VM definitions.
+This guest-level table complements, rather than replaces, the current libvirt domain and disk information above.

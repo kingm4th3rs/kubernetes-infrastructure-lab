@@ -80,7 +80,7 @@ The active database/cache stack is Patroni PostgreSQL and Redis Sentinel. CloudN
 
 ## WorkSync employee-management benchmark
 
-The application lives in <code>projects/employee-management-benchmark</code>. It implements employee attendance and leave management using two backends:
+The application lives in <code>projects/employee-management-benchmark</code>. It uses one shared React/TypeScript frontend source, deployed through backend-specific Nginx proxy configurations, with two interchangeable API implementations. See the [WorkSync project README](projects/employee-management-benchmark/README.md) for the feature set, backend logic, Django/Go API parity, and frontend architecture. See the [WorkSync deployment and benchmarking guide](docs/work-sync-application-and-benchmarking.md) for the Helm request paths, k6 methodology, and benchmark limitations. The application implements employee attendance and leave management using two backends:
 
 - Django REST Framework / Python.
 - Go / Gin / GORM.
@@ -103,6 +103,7 @@ Start with the [Employee Management Benchmark project](projects/employee-managem
 | <code>docs/cilium-networking-and-hubble.md</code> | Cilium, eBPF, VXLAN, kube-proxy replacement, Hubble, and network benchmarking |
 | <code>docs/persistent-storage-piraeus-linstor-drbd.md</code> | Piraeus, LINSTOR, CSI, DRBD replication, LVM thin pools, and persistent workloads |
 | <code>docs/database-ha-patroni-redis-sentinel.md</code> | PostgreSQL HA with Patroni, Redis Sentinel, application connections, and database operations |
+| <code>docs/work-sync-application-and-benchmarking.md</code> | Shared frontend, Django/Go API parity, Helm deployment, k6 benchmarking, and fairness caveats |
 | <code>docs/architecture.md</code> | End-to-end infrastructure and application architecture |
 | <code>inventory/k8s-lab/</code> | Kubespray Ansible inventory and group variables |
 | <code>scripts/deploy-cluster.sh</code> | Kubespray cluster deployment helper |
@@ -110,7 +111,8 @@ Start with the [Employee Management Benchmark project](projects/employee-managem
 | <code>manifests/storage/</code> | LINSTOR and previous OpenEBS storage configurations |
 | <code>manifests/databases/</code> | Patroni, CNPG, Redis Sentinel, and Redis Cluster manifests/values |
 | <code>manifests/operators/</code> | Operator installation manifests, including the former CNPG experiment |
-| <code>projects/employee-management-benchmark/</code> | Application, Helm deployment, and benchmark suite |
+| <code>projects/employee-management-benchmark/README.md</code> | WorkSync features, shared frontend, backend logic, API parity, and benchmark usage |
+| <code>projects/employee-management-benchmark/</code> | Application source, Helm deployment, and benchmark suite |
 
 ## Quick inspection
 

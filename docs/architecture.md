@@ -167,7 +167,7 @@ LINSTOR Controller
 
 The LINSTOR placement count controls the number of storage replicas. It is separate from the number of PostgreSQL or Redis application processes. Storage replication protects the block volume; database replication protects and coordinates database state at the database layer.
 
-OpenEBS LVM was previously installed and tested as an alternative local-storage solution. It was removed to reduce cluster resource consumption. The live snapshot contains only the LINSTOR StorageClass.
+OpenEBS LVM was previously installed and tested as an alternative local-storage solution. The history records a PVC test in which a marker file was read after deleting and recreating the consuming pod. OpenEBS was then uninstalled and its test logical volume, PV/PVC, StorageClass, custom resources, and node labels were cleaned up. It was removed to reduce cluster resource consumption. The live snapshot contains only the LINSTOR StorageClass. See [Experiment history](experiments.md).
 
 Because the LINSTOR StorageClass uses a <code>Retain</code> reclaim policy, removed workloads can leave PVs and backing data behind. The six old Redis Cluster PVCs in the captured output illustrate this behaviour.
 
@@ -220,7 +220,7 @@ Do not infer from the zero lag alone that the readiness failure is resolved. Che
 
 The checked-in Patroni configuration also contains an IP range from the former Calico pod network. Review it against the current Cilium pod range when changing or rebuilding the cluster.
 
-CloudNativePG was an earlier PostgreSQL operator experiment. The operator and its CRDs were absent in the captured cluster, but the repository retains the configuration manifests as historical material.
+CloudNativePG was an earlier PostgreSQL operator experiment. The history records a single-instance Cluster, a Barman Cloud plugin installation, and a RustFS-backed ObjectStore configuration. The PostgreSQL Cluster, ObjectStore, plugin, operator, and supporting namespace were later removed. The repository retains its configuration manifests as historical material. The command history does not establish a completed CNPG backup-and-restore test. See [Experiment history](experiments.md).
 
 ## 7. Redis HA: Sentinel active, Cluster historical
 
@@ -242,7 +242,7 @@ Sentinel monitors the Redis deployment and provides master discovery and failove
 
 The employee application's Django and Go APIs are configured to use the Sentinel service when caching is enabled. The benchmark runner toggles cache settings and waits for the API Deployment rollout before starting the next test.
 
-Redis Cluster was installed and tested as a separate experiment. It is no longer running in the latest cluster snapshot, but six 2 GiB PVCs with Redis Cluster StatefulSet naming remain Bound. Redis Cluster and Redis Sentinel are different Redis deployment architectures and are documented as separate experiments, not as two active cache layers.
+Redis Cluster was installed as a six-node experiment, configured for one replica per primary, with six 2 GiB LINSTOR-backed PVCs. The command history records cluster-state inspection, cross-node key access, pod deletion/recreation, failover attempts, and network-policy troubleshooting. The release was later uninstalled. It is no longer running in the latest cluster snapshot, but six 2 GiB PVCs with Redis Cluster StatefulSet naming remain Bound because PVC retention was enabled. Redis Cluster and Redis Sentinel are different Redis deployment architectures and are documented as separate experiments, not as two active cache layers. See [Experiment history](experiments.md).
 
 ## 8. WorkSync application request paths
 

@@ -274,6 +274,8 @@ OpenEBS LVM was installed and tested as an alternative local storage solution, t
 
 ## 7. PostgreSQL and Patroni
 
+For the detailed PostgreSQL and Redis architecture, failover behavior, application connection paths, and operational checks, see [PostgreSQL HA with Patroni and Redis Sentinel](database-ha-patroni-redis-sentinel.md).
+
 PostgreSQL is managed by a two-replica Patroni StatefulSet in namespace <code>databases</code>. Each pod requests a 5 GiB LINSTOR-backed volume. Required pod anti-affinity spreads the two members across different Kubernetes nodes.
 
 The Patroni configuration uses Kubernetes endpoints as its distributed configuration store. It configures a 30-second DCS TTL, 10-second loop wait, 10-second retry timeout, a maximum failover lag threshold of 16 MiB, WAL replication, and SCRAM-SHA-256 authentication.

@@ -643,7 +643,6 @@ employee-management-benchmark/
 ## 14. Related infrastructure documentation
 
 - [Matched Calico/Cilium benchmark comparison](benchmarks/reports/cni-comparison-report.md)
-
 - [Lab architecture](../../docs/architecture.md)
 - [PostgreSQL HA with Patroni and Redis Sentinel](../../docs/database-ha-patroni-redis-sentinel.md)
 - [Persistent storage with Piraeus, LINSTOR, and DRBD](../../docs/persistent-storage-piraeus-linstor-drbd.md)

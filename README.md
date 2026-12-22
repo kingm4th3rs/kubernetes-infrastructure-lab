@@ -56,7 +56,7 @@ The lab is designed as a practical learning environment. It explores how the inf
 
 This is a **single-control-plane** cluster. The control plane and etcd are on the same VM, so the cluster does not have control-plane or etcd high availability.
 
-See [Lab environment](docs/environment.md) for software versions, platform releases, storage configuration, and live-state caveats. See [Virtualization and node bootstrap](docs/virtualization-and-node-bootstrap.md) for the VM build and Kubernetes node preparation walkthrough. See [Experiment history](docs/experiments.md) for the CNPG, RustFS, OpenEBS, and Redis Cluster experiments that were later removed. See [Architecture](docs/architecture.md) for how the components connect.
+See [Lab environment](docs/environment.md) for software versions, platform releases, storage configuration, and live-state caveats. See [Virtualization and node bootstrap](docs/virtualization-and-node-bootstrap.md) for the VM build and guest preparation walkthrough. See [Kubespray and Kubernetes deployment](docs/kubespray-and-kubernetes-deployment.md) for the Ansible inventory, bootstrap configuration, original Calico installation, and CNI transition history. See [Experiment history](docs/experiments.md) for the CNPG, RustFS, OpenEBS, and Redis Cluster experiments that were later removed. See [Architecture](docs/architecture.md) for how the components connect.
 
 ## Infrastructure history
 
@@ -98,6 +98,8 @@ Start with the [Employee Management Benchmark README](projects/employee-manageme
 | Path | Purpose |
 |---|---|
 | <code>docs/environment.md</code> | VM provisioning, network plan, versions, current components, and caveats |
+| <code>docs/virtualization-and-node-bootstrap.md</code> | KVM/libvirt VM creation, cloud-init, and Ubuntu node preparation |
+| <code>docs/kubespray-and-kubernetes-deployment.md</code> | Ansible inventory, Kubespray configuration, Kubernetes bootstrap, and CNI transition |
 | <code>docs/architecture.md</code> | End-to-end infrastructure and application architecture |
 | <code>inventory/k8s-lab/</code> | Kubespray Ansible inventory and group variables |
 | <code>scripts/deploy-cluster.sh</code> | Kubespray cluster deployment helper |

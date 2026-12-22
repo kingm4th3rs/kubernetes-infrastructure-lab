@@ -49,24 +49,57 @@ The current cluster uses:
 
 The host command history records the original virtual hardware allocation:
 
-| VM | vCPU | Memory | Virtual disk capacity |
+| VM | vCPU | Memory | Original system disk capacity |
 |---|---:|---:|---:|
 | k8s-cp-01 | 2 | 4096 MiB (4 GiB) | 40 GiB |
 | k8s-worker-01 | 2 | 4096 MiB (4 GiB) | 40 GiB |
 | k8s-worker-02 | 2 | 4096 MiB (4 GiB) | 40 GiB |
 
-All three definitions used host-passthrough CPU mode, UEFI boot, and virtio network interfaces. The control-plane disk was a QCOW2 volume in the libvirt storage pool. The worker disks were QCOW2 overlays backed by the common Ubuntu cloud image. These are configured virtual capacities; QCOW2's physical host-space consumption can be lower.
+All three original definitions used host-passthrough CPU mode, UEFI boot, and virtio network interfaces. The control-plane disk was created as a QCOW2 volume. Each worker initially used a QCOW2 overlay backed by the common Ubuntu cloud image. These are historical creation values, not a complete inventory of the disks currently attached to each VM. QCOW2 physical host-space consumption can be lower than its virtual capacity.
 
-### 1.4 Libvirt connection: session versus system
+### 1.4 Current libvirt domain and disk snapshot (22 December 2026)
 
-The host's default URI is `qemu:///session`, but the Kubernetes VMs are registered under `qemu:///system`. Therefore, plain `virsh list --all` queries the user's session and returns no lab domains. The explicit system query finds all three:
+A live inspection through qemu:///system confirmed that all three domains were running and persistent. Each currently has 2 vCPUs and a maximum memory allocation of 4,194,304 KiB (4 GiB). Libvirt reports autostart as disabled for all three domains.
+
+| VM | State | vCPU | Maximum memory | Persistent | Autostart |
+|---|---|---:|---:|---|---|
+| k8s-cp-01 | running | 2 | 4 GiB | yes | disabled |
+| k8s-worker-01 | running | 2 | 4 GiB | yes | disabled |
+| k8s-worker-02 | running | 2 | 4 GiB | yes | disabled |
+
+The current disk attachments reported by virsh domblklist --details are:
+
+| VM | Target | Device | Attached source |
+|---|---|---|---|
+| k8s-cp-01 | vda | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-cp-01-vda.qcow2 |
+| k8s-cp-01 | sda | cdrom | No media source shown |
+| k8s-worker-01 | vda | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-01-vda.qcow2 |
+| k8s-worker-01 | vdb | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-01-vdb.qcow2 |
+| k8s-worker-01 | vdc | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-01-vdc.qcow2 |
+| k8s-worker-01 | sda | cdrom | /mnt/k8s-lab/cloud-init/k8s-worker-01/seed.iso |
+| k8s-worker-02 | vda | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-02-vda.qcow2 |
+| k8s-worker-02 | vdb | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-02-vdb.qcow2 |
+| k8s-worker-02 | vdc | disk | /mnt/k8s-lab/backups/snapshots/post-containerd-2.3.8-linstor-drbd/k8s-worker-02-vdc.qcow2 |
+| k8s-worker-02 | sda | cdrom | /mnt/k8s-lab/cloud-init/k8s-worker-02/seed.iso |
+
+All three vda sources, and the additional worker vdb/vdc sources, are currently attached from the directory named backups/snapshots/post-containerd-2.3.8-linstor-drbd. This records the paths reported by libvirt; it does not establish the virtual capacity, QCOW2 backing chain, guest partition layout, mount point, or purpose of each additional worker disk. Do not assume that vdb and vdc are LINSTOR data disks without checking the guest and host disk metadata.
+
+The worker cloud-init seed ISOs remain attached as virtual CD-ROM devices. The current output does not show media attached to the control-plane CD-ROM device.
+
+virsh domblklist reports attachment paths, not disk sizes. Use qemu-img info --backing-chain <image-path> or virsh domblkinfo <domain> <target> when documenting virtual capacity and backing relationships. Use lsblk inside each guest to identify how its disks are partitioned and mounted.
+
+### 1.5 Libvirt connection: session versus system
+
+The host's default URI is qemu:///session, but the Kubernetes VMs are registered under qemu:///system. These are separate libvirt connections. A plain virsh list --all queries the session connection and can return no lab domains even while the system-managed VMs are running.
+
+Use the explicit system connection for VM management and inspection:
 
 ~~~bash
 virsh uri
 virsh -c qemu:///system list --all
 ~~~
 
-Use `-c qemu:///system` for VM management and inspection in this lab. To refresh each VM's current resource definitions:
+To refresh the current resource and disk snapshot:
 
 ~~~bash
 for vm in k8s-cp-01 k8s-worker-01 k8s-worker-02; do

@@ -549,7 +549,7 @@ The Calico report and CSV are generated from archived raw results:
 
 The report keeps failed and inferred outcomes visible. Missing historical status files are not silently treated as passing; where status is inferred from k6 threshold results, the report labels it as inferred.
 
-Cilium raw results are stored under <code>benchmarks/results/cilium/</code>. A matched [Calico and Cilium comparison report](../projects/employee-management-benchmark/benchmarks/reports/cni-comparison-report.md) and [CSV dataset](../projects/employee-management-benchmark/benchmarks/reports/cni-comparison-results.csv) now compare the latest completed run for each of 40 backend/cache/workload combinations. The report keeps failures visible and documents why these separate campaigns do not isolate CNI overhead. The results can be regenerated with `python3 generate_cni_comparison_report.py` from the benchmark directory.
+Cilium raw results are stored under <code>benchmarks/results/cilium/</code>. A matched [Calico and Cilium comparison report](../projects/employee-management-benchmark/benchmarks/reports/cni-comparison-report.md) and [CSV dataset](../projects/employee-management-benchmark/benchmarks/reports/cni-comparison-results.csv) compare the latest completed run for each of 40 backend/cache/workload combinations. The report keeps failures visible and documents why these separate campaigns do not isolate CNI overhead. Regenerate the report after adding new raw runs with `python3 generate_cni_comparison_report.py` from <code>projects/employee-management-benchmark/benchmarks/</code>.
 
 ## 11. Read-only operational checks
 
@@ -587,7 +587,6 @@ Review output and remove any sensitive values before sharing.
 ## 12. Related references
 
 - [Matched Calico/Cilium benchmark comparison](../projects/employee-management-benchmark/benchmarks/reports/cni-comparison-report.md)
-
 - [WorkSync project README](../projects/employee-management-benchmark/README.md)
 - [PostgreSQL HA with Patroni and Redis Sentinel](database-ha-patroni-redis-sentinel.md)
 - [Persistent storage with Piraeus, LINSTOR, and DRBD](persistent-storage-piraeus-linstor-drbd.md)

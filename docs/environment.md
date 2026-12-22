@@ -19,14 +19,14 @@ The Kubernetes nodes run as Ubuntu virtual machines on a local KVM/QEMU host man
 
 ### 1.1 VM provisioning approach
 
-The cluster was built from one common Ubuntu base image, but the initial OS provisioning process differed by node role:
+The VM build used one common Ubuntu base image for the workers, but the initial OS provisioning process differed by node role:
 
-1. The control-plane VM OS was installed manually.
-2. Worker VMs were created from the common base image and initialized using cloud-init.
+1. The control-plane VM OS was installed manually from the Ubuntu Server 24.04.5 live-server ISO.
+2. Worker VMs were created as QCOW2 overlays backed by the same Ubuntu Noble cloud image and initialized with a separate cloud-init seed ISO for each worker.
 
-This provides a useful split between a manually bootstrapped control-plane machine and repeatable worker creation. Cloud-init supplies instance-specific initialization so that a common image can become distinct worker VMs.
+This provides a manually bootstrapped control-plane machine and repeatable worker creation. The seed ISO supplies per-instance cloud-init metadata and user-data so the common base image becomes two distinct worker VMs.
 
-The exact cloud-init user-data and worker overrides have not yet been added to the repository documentation. Do not assume the contents of those files from the current Kubernetes node configuration.
+The non-sensitive build sequence is documented step by step in [Virtualization and node bootstrap](virtualization-and-node-bootstrap.md).
 
 ### 1.2 IP allocation convention
 
@@ -45,28 +45,39 @@ The current cluster uses:
 | k8s-worker-01 | Worker | 192.168.122.21 |
 | k8s-worker-02 | Worker | 192.168.122.22 |
 
-### 1.3 VM resource allocation: pending verification
+### 1.3 VM resource allocation from the creation history
 
-The CPU, memory, disk, and interface allocations are not recorded yet. The first attempt to run <code>virsh list --all</code> returned no domains through the default libvirt connection, even though Kubernetes reported all three nodes running.
+The host command history records the original virtual hardware allocation:
 
-First identify the libvirt URI and then query the connection that owns the VMs:
+| VM | vCPU | Memory | Virtual disk capacity |
+|---|---:|---:|---:|
+| k8s-cp-01 | 2 | 4096 MiB (4 GiB) | 40 GiB |
+| k8s-worker-01 | 2 | 4096 MiB (4 GiB) | 40 GiB |
+| k8s-worker-02 | 2 | 4096 MiB (4 GiB) | 40 GiB |
+
+All three definitions used host-passthrough CPU mode, UEFI boot, and virtio network interfaces. The control-plane disk was a QCOW2 volume in the libvirt storage pool. The worker disks were QCOW2 overlays backed by the common Ubuntu cloud image. These are configured virtual capacities; QCOW2's physical host-space consumption can be lower.
+
+### 1.4 Libvirt connection: session versus system
+
+The host's default URI is `qemu:///session`, but the Kubernetes VMs are registered under `qemu:///system`. Therefore, plain `virsh list --all` queries the user's session and returns no lab domains. The explicit system query finds all three:
 
 ~~~bash
 virsh uri
 virsh -c qemu:///system list --all
 ~~~
 
-If the VMs appear under <code>qemu:///system</code>, collect their settings with:
+Use `-c qemu:///system` for VM management and inspection in this lab. To refresh each VM's current resource definitions:
 
 ~~~bash
 for vm in k8s-cp-01 k8s-worker-01 k8s-worker-02; do
   echo "========== $vm =========="
   virsh -c qemu:///system dominfo "$vm"
+  virsh -c qemu:///system domblklist "$vm" --details
   virsh -c qemu:///system domiflist "$vm"
 done
 ~~~
 
-Use the actual URI discovered on the host rather than assuming the system connection. Do not record resource allocations until the correct connection has been confirmed.
+The VM creation and node preparation sequence—including the common worker cloud image, cloud-init seed images, and libvirt system connection—is documented in [Virtualization and node bootstrap](virtualization-and-node-bootstrap.md).
 
 ## 2. Kubernetes node topology
 

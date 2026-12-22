@@ -344,8 +344,8 @@ def generate() -> tuple[Path, Path]:
     report.append("- Cilium raw results: <code>results/cilium/</code>")
     report.append("- Existing Calico-only report: <code>reports/calico-benchmark-report.md</code>")
     report.append("- Benchmark runner and k6 profiles: <code>benchmark.sh</code> and <code>k6/</code>")
-    report.append("- [WorkSync application and benchmarking guide](../../../docs/work-sync-application-and-benchmarking.md)")
-    report.append("- [Cilium networking and Hubble guide](../../../docs/cilium-networking-and-hubble.md)")
+    report.append("- [WorkSync application and benchmarking guide](../../../../docs/work-sync-application-and-benchmarking.md)")
+    report.append("- [Cilium networking and Hubble guide](../../../../docs/cilium-networking-and-hubble.md)")
     report.append("")
 
     report_path = REPORTS / "cni-comparison-report.md"

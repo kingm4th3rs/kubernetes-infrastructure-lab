@@ -56,7 +56,7 @@ The lab is designed as a practical learning environment. It explores how the inf
 
 This is a **single-control-plane** cluster. The control plane and etcd are on the same VM, so the cluster does not have control-plane or etcd high availability.
 
-See [Lab environment](docs/environment.md) for software versions, platform releases, storage configuration, and live-state caveats. See [Virtualization and node bootstrap](docs/virtualization-and-node-bootstrap.md) for the VM build and guest preparation walkthrough. See [Kubespray and Kubernetes deployment](docs/kubespray-and-kubernetes-deployment.md) for the Ansible inventory, bootstrap configuration, original Calico installation, and cluster transition history. See [Cilium, eBPF, VXLAN, and Hubble](docs/cilium-networking-and-hubble.md) for the current networking datapath, migration history, observability, and CNI benchmark context. See [Persistent storage with Piraeus, LINSTOR, and DRBD](docs/persistent-storage-piraeus-linstor-drbd.md) for the LVM-thin layout, replicated StorageClass, CSI provisioning path, DRBD, and storage operations. See [PostgreSQL HA with Patroni and Redis Sentinel](docs/database-ha-patroni-redis-sentinel.md) for database replication, leader election, service discovery, Redis failover, application connections, and operational checks. See [Experiment history](docs/experiments.md) for the CNPG, RustFS, OpenEBS, and Redis Cluster experiments that were later removed. See [Architecture](docs/architecture.md) for how the components connect.
+See [Lab environment](docs/environment.md) for software versions, platform releases, storage configuration, and live-state caveats. See [Before Kubernetes: host, VM, and node preparation](docs/pre-kubernetes-host-and-vm-preparation.md) for the complete chronological checklist up to the first Kubespray run. See [Virtualization and node bootstrap](docs/virtualization-and-node-bootstrap.md) for the detailed VM build and guest preparation record. See [Kubespray and Kubernetes deployment](docs/kubespray-and-kubernetes-deployment.md) for the Ansible inventory, bootstrap configuration, original Calico installation, and cluster transition history. See [Cilium, eBPF, VXLAN, and Hubble](docs/cilium-networking-and-hubble.md) for the current networking datapath, migration history, observability, and CNI benchmark context. See [Persistent storage with Piraeus, LINSTOR, and DRBD](docs/persistent-storage-piraeus-linstor-drbd.md) for the LVM-thin layout, replicated StorageClass, CSI provisioning path, DRBD, and storage operations. See [PostgreSQL HA with Patroni and Redis Sentinel](docs/database-ha-patroni-redis-sentinel.md) for database replication, leader election, service discovery, Redis failover, application connections, and operational checks. See [Experiment history](docs/experiments.md) for the CNPG, RustFS, OpenEBS, and Redis Cluster experiments that were later removed. See [Architecture](docs/architecture.md) for how the components connect.
 
 ## Infrastructure history
 
@@ -89,7 +89,7 @@ The same browser workflows are used against either API. Kubernetes deploys two f
 
 The application includes employee and administrator roles, clock-in/clock-out, attendance history, leave requests, and administrative dashboards/review workflows.
 
-The benchmark runner uses k6 to execute smoke, baseline, load, stress, spike, soak, breakpoint, availability, and controlled downtime/recovery scenarios. It supports cache-enabled and cache-disabled modes using Redis Sentinel. When the target is <code>both</code>, Django and Go are tested sequentially, not simultaneously.
+The benchmark runner uses k6 to execute smoke, baseline, load, stress, spike, soak, breakpoint, availability, and controlled downtime/recovery scenarios. The matched [Calico/Cilium comparison report](projects/employee-management-benchmark/benchmarks/reports/cni-comparison-report.md) and [CSV data](projects/employee-management-benchmark/benchmarks/reports/cni-comparison-results.csv) preserve the per-run statuses and comparability caveats. It supports cache-enabled and cache-disabled modes using Redis Sentinel. When the target is <code>both</code>, Django and Go are tested sequentially, not simultaneously.
 
 Start with the [WorkSync project README](projects/employee-management-benchmark/README.md).
 
@@ -98,12 +98,15 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 | Path | Purpose |
 |---|---|
 | <code>docs/environment.md</code> | VM provisioning, network plan, versions, current components, and caveats |
-| <code>docs/virtualization-and-node-bootstrap.md</code> | KVM/libvirt VM creation, cloud-init, and Ubuntu node preparation |
+| <code>docs/pre-kubernetes-host-and-vm-preparation.md</code> | Chronological host, VM, cloud-init, Ubuntu, Ansible, and pre-Kubespray checklist |
+| <code>docs/virtualization-and-node-bootstrap.md</code> | Detailed KVM/libvirt VM creation, cloud-init, and Ubuntu node preparation |
 | <code>docs/kubespray-and-kubernetes-deployment.md</code> | Ansible inventory, Kubespray configuration, Kubernetes bootstrap, and CNI transition |
 | <code>docs/cilium-networking-and-hubble.md</code> | Cilium, eBPF, VXLAN, kube-proxy replacement, Hubble, and network benchmarking |
 | <code>docs/persistent-storage-piraeus-linstor-drbd.md</code> | Piraeus, LINSTOR, CSI, DRBD replication, LVM thin pools, and persistent workloads |
 | <code>docs/database-ha-patroni-redis-sentinel.md</code> | PostgreSQL HA with Patroni, Redis Sentinel, application connections, and database operations |
 | <code>docs/work-sync-application-and-benchmarking.md</code> | Shared frontend, Django/Go API parity, Helm deployment, k6 benchmarking, and fairness caveats |
+| <code>projects/employee-management-benchmark/benchmarks/reports/cni-comparison-report.md</code> | Matched Calico/Cilium results, failures, throughput/latency metrics, and comparability limits |
+| <code>projects/employee-management-benchmark/benchmarks/generate_cni_comparison_report.py</code> | Regenerate the CNI comparison from archived raw k6 results |
 | <code>docs/architecture.md</code> | End-to-end infrastructure and application architecture |
 | <code>inventory/k8s-lab/</code> | Kubespray Ansible inventory and group variables |
 | <code>scripts/deploy-cluster.sh</code> | Kubespray cluster deployment helper |

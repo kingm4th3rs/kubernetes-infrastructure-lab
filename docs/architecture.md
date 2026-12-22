@@ -256,7 +256,9 @@ Redis Cluster was installed as a six-node experiment, configured for one replica
 
 ## 8. WorkSync application request paths
 
-The WorkSync application runs in namespace <code>employee-benchmark</code>. The Helm chart deploys an API and a frontend for each backend.
+The WorkSync application runs in namespace <code>employee-benchmark</code>. It has one shared React/TypeScript frontend source and two backend implementations. The chart deploys one frontend build/entry point and one API per backend; the two frontend Deployments use different Nginx ConfigMaps to proxy to the matching API. They are not two separately maintained frontend applications.
+
+For the full API compatibility details, backend business logic, and k6 methodology, see [WorkSync deployment and benchmarking](work-sync-application-and-benchmarking.md) and the [WorkSync project README](../projects/employee-management-benchmark/README.md).
 
 ### 8.1 Django request path
 

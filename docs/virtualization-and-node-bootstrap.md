@@ -370,11 +370,24 @@ The following was verified by running <code>lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNT
 | <code>/dev/vdb</code> | 30 GiB | 30 GiB | Contains <code>/dev/vdb1</code>, a 30 GiB partition with an <code>LVM2_member</code> signature. |
 | <code>/dev/vdc</code> | 20 GiB | 20 GiB | Whole disk has an <code>LVM2_member</code> signature; <code>lsblk</code> shows no partition below it. |
 
-The two auxiliary disks are guest-visible LVM physical-volume candidates, not ordinary mounted filesystems. On both workers, the same output shows an LVM logical-volume tree containing volume group <code>linstor_vg</code>, thin pool <code>thinpool</code> (approximately 16 GiB data capacity), and DRBD-backed logical volumes. The observed device set contains two 5 GiB DRBD devices and nine 2 GiB DRBD devices per worker.
+The two auxiliary disks have distinct LVM roles. The <code>pvs</code>, <code>vgs</code>, and <code>lvs</code> commands were run on both workers and established this mapping:
 
-The volume identifiers shown beneath the LVM thin pool are repeated across the two workers, with corresponding DRBD devices on each node. This matches the expected two-copy LINSTOR layout and the captured Kubernetes PVC inventory: two 5 GiB Patroni PVCs, three 2 GiB Redis Sentinel PVCs, and six 2 GiB retained Redis Cluster PVCs. These are storage replicas, not additional PostgreSQL or Redis application instances.
+| Worker | Physical volume | Volume group | PV size | VG free | LV count |
+|---|---|---|---:|---:|---:|
+| worker-01 | <code>/dev/vdc</code> | <code>linstor_vg</code> | 20 GiB | 4 GiB | 12 |
+| worker-01 | <code>/dev/vdb1</code> | <code>openebs-vg</code> | 30 GiB | 30 GiB | 0 |
+| worker-02 | <code>/dev/vdc</code> | <code>linstor_vg</code> | 20 GiB | 4 GiB | 12 |
+| worker-02 | <code>/dev/vdb1</code> | <code>openebs-vg</code> | 30 GiB | 30 GiB | 0 |
 
-**Physical-volume mapping still needs one more check.** The output labels both <code>/dev/vdb1</code> and <code>/dev/vdc</code> as <code>LVM2_member</code>, but the <code>lsblk</code> tree alone does not conclusively show whether both PVs belong to <code>linstor_vg</code> or which PV provides the thin-pool extents. Do not claim that both disks contribute capacity to the LINSTOR pool until this is confirmed with <code>pvs</code> and <code>lvs</code>.
+The active LINSTOR pool is therefore backed by <code>/dev/vdc</code> only, not by both auxiliary disks. Its volume group is <code>linstor_vg</code>, with a <code>thinpool</code> data LV of 15.96 GiB and approximately 4 GiB free in the VG. The thin pool contains two 5 GiB and nine 2 GiB thin-provisioned PVC logical volumes per worker (28 GiB aggregate virtual size). Thin provisioning allows the virtual volume sizes to exceed the pool's physical data capacity; it does not imply that all 28 GiB are physically allocated.
+
+The 30 GiB <code>/dev/vdb1</code> partition belongs to a separate <code>openebs-vg</code> on each worker. The group contains no logical volumes and all 30 GiB are free. It is a residual LVM volume group from the earlier OpenEBS LocalPV experiment. OpenEBS Kubernetes components and its StorageClass were removed, but the empty LVM group and PV signature remain. This must not be confused with an active OpenEBS installation.
+
+The volume identifiers shown beneath the LINSTOR thin pool are repeated across the workers, with corresponding DRBD devices on each node. This matches the captured Kubernetes PVC inventory: two 5 GiB Patroni PVCs, three 2 GiB Redis Sentinel PVCs, and six 2 GiB retained Redis Cluster PVCs. These are replicated storage volumes, not additional PostgreSQL or Redis application instances.
+
+#### Control-plane guest LVM layout
+
+The control-plane block-device inspection showed a 40 GiB <code>/dev/vda</code> disk with a 1 GiB EFI partition, a 2 GiB ext4 <code>/boot</code> partition, and a 36.9 GiB LVM physical-volume partition at <code>/dev/vda3</code>. LVM inspection reported <code>/dev/vda3</code> as the sole PV in <code>ubuntu-vg</code>. The group is 36.95 GiB, contains <code>ubuntu-lv</code> (30.47 GiB), and has 6.47 GiB free. No LINSTOR or OpenEBS volume group was reported on the control-plane node.
 
 Useful follow-up inspection commands are:
 
@@ -387,7 +400,7 @@ done
 # Run inside each worker to identify partitions and mount points:
 lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL
 
-# Map physical volumes to volume groups and logical-volume extents:
+# Inspect PV/VG/LV mapping on the control plane and both workers:
 pvs --units g -o pv_name,vg_name,pv_size,pv_free
 vgs --units g -o vg_name,pv_count,lv_count,vg_size,vg_free
 lvs -a --units g -o vg_name,lv_name,lv_size,lv_attr,devices

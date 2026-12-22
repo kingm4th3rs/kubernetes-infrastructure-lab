@@ -52,13 +52,17 @@ The IP plan reserves <code>192.168.122.11–20</code> for control-plane nodes an
 
 The VM creation history records the same initial virtual hardware allocation for all three nodes:
 
-| VM | vCPU | RAM | Virtual disk |
+| VM | vCPU | RAM | Original system disk |
 |---|---:|---:|---:|
 | k8s-cp-01 | 2 | 4 GiB | 40 GiB |
 | k8s-worker-01 | 2 | 4 GiB | 40 GiB |
 | k8s-worker-02 | 2 | 4 GiB | 40 GiB |
 
-The control-plane disk was created as a libvirt QCOW2 volume. Worker disks were QCOW2 overlays backed by one shared Ubuntu Noble cloud image. The default libvirt URI is `qemu:///session`, while these VMs are registered under `qemu:///system`. See [Virtualization and node bootstrap](virtualization-and-node-bootstrap.md) for the creation sequence and node preparation details.
+A live libvirt inspection on 22 December 2026 confirmed 2 vCPUs and 4 GiB maximum memory per VM. Each VM was running; libvirt autostart was disabled for all three. The workers now also have two auxiliary virtual disks each: a 30 GiB <code>vdb</code> and a 20 GiB <code>vdc</code>. Guest inspection found a 40 GiB OS disk on each worker, plus LVM2-member signatures on <code>vdb1</code> (30 GiB) and the whole <code>vdc</code> disk (20 GiB).
+
+The worker LVM tree exposes a <code>linstor_vg/thinpool</code> thin pool of approximately 16 GiB and replicated DRBD logical volumes. Each worker showed the same set of two 5 GiB and nine 2 GiB DRBD devices, corresponding to the current and retained LINSTOR-backed claim inventory. The exact PV-to-VG membership of both auxiliary disks still needs confirmation with <code>pvs</code>/<code>lvs</code>; do not assume both contribute space to the same thin pool solely from the <code>lsblk</code> output.
+
+The control-plane disk was created as a libvirt QCOW2 volume. Worker OS disks were QCOW2 overlays backed by one shared Ubuntu Noble cloud image. The default libvirt URI is `qemu:///session`, while these VMs are registered under `qemu:///system`. See [Virtualization and node bootstrap](virtualization-and-node-bootstrap.md) for the creation sequence and full guest storage layout.
 
 ## 3. Kubernetes provisioning and node roles
 
@@ -166,6 +170,8 @@ LINSTOR Controller
 ~~~
 
 The LINSTOR placement count controls the number of storage replicas. It is separate from the number of PostgreSQL or Redis application processes. Storage replication protects the block volume; database replication protects and coordinates database state at the database layer.
+
+At the guest level, each worker has a 30 GiB auxiliary disk with a 30 GiB LVM partition and a 20 GiB auxiliary disk whose whole device is marked as an LVM physical volume. The visible LVM layout includes the <code>linstor_vg/thinpool</code> thin pool and DRBD-backed logical volumes. Both workers expose matching DRBD volume identifiers, reflecting the two-copy placement observed for the LINSTOR claims. The <code>lsblk</code> output does not settle whether both PVs belong to <code>linstor_vg</code>; inspect <code>pvs</code> and <code>lvs</code> before describing the physical capacity composition.
 
 OpenEBS LVM was previously installed and tested as an alternative local-storage solution. The history records a PVC test in which a marker file was read after deleting and recreating the consuming pod. OpenEBS was then uninstalled and its test logical volume, PV/PVC, StorageClass, custom resources, and node labels were cleaned up. It was removed to reduce cluster resource consumption. The live snapshot contains only the LINSTOR StorageClass. See [Experiment history](experiments.md).
 

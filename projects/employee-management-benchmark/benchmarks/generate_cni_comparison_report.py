@@ -196,27 +196,21 @@ def generate() -> tuple[Path, Path]:
                     "cilium_status": cilium["status"],
                     "calico_timestamp": calico["timestamp"],
                     "cilium_timestamp": cilium["timestamp"],
-                    "calico_requests_per_second": calico["rps"],
-                    "cilium_requests_per_second": cilium["rps"],
-                    "rps_change_percent": pct_change(cilium["rps"], calico["rps"]),
+                    "calico_rps": calico["rps"],
+                    "cilium_rps": cilium["rps"],
+                    "rps_change_pct": pct_change(cilium["rps"], calico["rps"]),
                     "calico_avg_ms": calico["avg_ms"],
                     "cilium_avg_ms": cilium["avg_ms"],
-                    "avg_change_percent": pct_change(cilium["avg_ms"], calico["avg_ms"]),
+                    "avg_change_pct": pct_change(cilium["avg_ms"], calico["avg_ms"]),
                     "calico_p95_ms": calico["p95_ms"],
                     "cilium_p95_ms": cilium["p95_ms"],
-                    "p95_change_percent": pct_change(cilium["p95_ms"], calico["p95_ms"]),
-                    "calico_http_failure_rate": calico["http_failure_rate"],
-                    "cilium_http_failure_rate": cilium["http_failure_rate"],
-                    "calico_checks_rate": calico["checks_rate"],
-                    "cilium_checks_rate": cilium["checks_rate"],
+                    "p95_change_pct": pct_change(cilium["p95_ms"], calico["p95_ms"]),
+                    "calico_http_fail": calico["http_failure_rate"],
+                    "cilium_http_fail": cilium["http_failure_rate"],
+                    "calico_checks": calico["checks_rate"],
+                    "cilium_checks": cilium["checks_rate"],
                     "calico_run_path": calico["path"],
                     "cilium_run_path": cilium["path"],
-                    "calico_git_commit": calico["git_commit"],
-                    "cilium_git_commit": cilium["git_commit"],
-                    "calico_helm_revision": calico["helm_revision"],
-                    "cilium_helm_revision": cilium["helm_revision"],
-                    "calico_node_metadata": calico["node"],
-                    "cilium_node_metadata": cilium["node"],
                 })
 
     csv_path = REPORTS / "cni-comparison-results.csv"
@@ -280,13 +274,13 @@ def generate() -> tuple[Path, Path]:
                 cilium_status = row["cilium_status"].replace("|", "/")
                 report.append(
                     f"| {row['test']} | {calico_status} | {cilium_status} "
-                    f"| {fmt(row['calico_requests_per_second'])} | {fmt(row['cilium_requests_per_second'])} "
-                    f"| {fmt(row['rps_change_percent'], 1)}% "
+                    f"| {fmt(row['calico_rps'])} | {fmt(row['cilium_rps'])} "
+                    f"| {fmt(row['rps_change_pct'], 1)}% "
                     f"| {fmt(row['calico_avg_ms'])} | {fmt(row['cilium_avg_ms'])} "
-                    f"| {fmt(row['avg_change_percent'], 1)}% "
+                    f"| {fmt(row['avg_change_pct'], 1)}% "
                     f"| {fmt(row['calico_p95_ms'])} | {fmt(row['cilium_p95_ms'])} "
-                    f"| {fmt(row['p95_change_percent'], 1)}% "
-                    f"| {fmt_pct(row['cilium_http_failure_rate'])} | {fmt_pct(row['cilium_checks_rate'])} |"
+                    f"| {fmt(row['p95_change_pct'], 1)}% "
+                    f"| {fmt_pct(row['cilium_http_fail'])} | {fmt_pct(row['cilium_checks'])} |"
                 )
             report.append("")
 

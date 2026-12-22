@@ -50,7 +50,15 @@ The provisioning procedure used one common Ubuntu base image but two creation ap
 
 The IP plan reserves <code>192.168.122.11–20</code> for control-plane nodes and allocates worker addresses from <code>192.168.122.21</code> onward. Current addresses are .11, .21, and .22.
 
-The VM CPU, memory, disk, and cloud-init details still need to be collected from the correct libvirt connection. They are intentionally omitted rather than guessed.
+The VM creation history records the same initial virtual hardware allocation for all three nodes:
+
+| VM | vCPU | RAM | Virtual disk |
+|---|---:|---:|---:|
+| k8s-cp-01 | 2 | 4 GiB | 40 GiB |
+| k8s-worker-01 | 2 | 4 GiB | 40 GiB |
+| k8s-worker-02 | 2 | 4 GiB | 40 GiB |
+
+The control-plane disk was created as a libvirt QCOW2 volume. Worker disks were QCOW2 overlays backed by one shared Ubuntu Noble cloud image. The default libvirt URI is `qemu:///session`, while these VMs are registered under `qemu:///system`. See [Virtualization and node bootstrap](virtualization-and-node-bootstrap.md) for the creation sequence and node preparation details.
 
 ## 3. Kubernetes provisioning and node roles
 

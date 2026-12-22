@@ -150,5 +150,5 @@ The generator reads raw run metadata, k6 summaries, and status files. It writes 
 - Cilium raw results: `results/cilium/`.
 - Existing Calico-only report: `reports/calico-benchmark-report.md`.
 - Benchmark runner and k6 profiles: `benchmark.sh` and `k6/`.
-- [WorkSync application and benchmarking guide](../../../docs/work-sync-application-and-benchmarking.md).
-- [Cilium networking and Hubble guide](../../../docs/cilium-networking-and-hubble.md).
+- [WorkSync application and benchmarking guide](../../../../docs/work-sync-application-and-benchmarking.md).
+- [Cilium networking and Hubble guide](../../../../docs/cilium-networking-and-hubble.md).

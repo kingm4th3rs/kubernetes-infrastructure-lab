@@ -1,0 +1,40 @@
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: /projects/employee-management-benchmark/frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: gomod
+    directory: /projects/employee-management-benchmark/backend/go
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker
+    directory: /images/patroni
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /projects/employee-management-benchmark/backend/django
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /projects/employee-management-benchmark/backend/go
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /projects/employee-management-benchmark/frontend
+    schedule:
+      interval: weekly

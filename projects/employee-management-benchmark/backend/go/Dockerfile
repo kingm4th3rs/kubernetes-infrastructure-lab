@@ -13,7 +13,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
     -o /app/server \
     .
 
-FROM alpine:3.22
+FROM alpine:3.25
 
 RUN apk --no-cache add ca-certificates tzdata && \
     addgroup -S app && \

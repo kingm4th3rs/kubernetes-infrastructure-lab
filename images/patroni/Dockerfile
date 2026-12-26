@@ -1,4 +1,4 @@
-FROM postgres:18.7-bookworm
+FROM postgres:19.0-bookworm
 
 ARG PATRONI_VERSION=4.1.5
 

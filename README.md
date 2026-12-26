@@ -154,6 +154,17 @@ kubectl get pods -n kube-system | grep -E 'cilium|hubble'
 - The benchmark placement design aimed to put the PostgreSQL primary on Worker 01 to match the Calico test placement. That is not the role placement in the latest captured snapshot; the current leader is on Worker 02.
 - The uploaded command history records the initial VM definitions as 2 vCPUs, 4 GiB RAM, and a 40 GiB virtual disk per VM. The default libvirt URI is `qemu:///session`, but the lab VMs are registered under `qemu:///system`; use the latter to inspect them.
 
+## Security automation
+
+The repository includes automated checks for common supply-chain and source-code risks:
+
+- **Secret scanning:** `.github/workflows/secret-scanning.yml` scans all reachable Git history on pushes, pull requests, manual runs, and a weekly schedule. The Gitleaks release archive is checksum-verified before execution.
+- **Static analysis:** `.github/workflows/codeql.yml` runs CodeQL against Go, Python, and JavaScript/TypeScript.
+- **Dependency updates:** `.github/dependabot.yml` checks GitHub Actions, npm, Go modules, and the project Dockerfiles weekly.
+- **Local-file protection:** `.gitignore` excludes local environment files, credentials, database dumps, VM images, Python caches, and build output while retaining example environment templates.
+
+These checks do not replace credential rotation after a confirmed leak, Kubernetes access controls, or GitHub branch protection.
+
 ## Reproducibility and safety
 
 This is a homelab and learning project, not a production-ready reference architecture. It has one control-plane node, local virtualized storage, and lab-specific IP addresses. Review manifests, resource requests/limits, secrets, reclaim policies, topology constraints, and network allow-lists before applying them elsewhere.

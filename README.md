@@ -156,6 +156,8 @@ kubectl get pods -n kube-system | grep -E 'cilium|hubble'
 
 ## Security automation
 
+See [SECURITY.md](SECURITY.md) for the private vulnerability reporting policy.
+
 The repository includes automated checks for common supply-chain and source-code risks:
 
 - **Secret scanning:** `.github/workflows/secret-scanning.yml` scans all reachable Git history on pushes, pull requests, manual runs, and a weekly schedule. The Gitleaks release archive is checksum-verified before execution.

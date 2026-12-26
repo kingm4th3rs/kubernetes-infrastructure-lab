@@ -62,10 +62,29 @@ snapshots/
 backups/
 
 # Local database files and backups
+*.sqlite
 *.sqlite3
 *.db
 *.dump
+*.dump.gz
 *.bak
+*.backup
+*.backup.*
+*.sql.gz
+*-backup.sql
+*-dump.sql
+*-full.sql
+
+# Kubernetes Secret exports (use *.example.yaml for safe templates)
+secret.yaml
+secret.yml
+secrets.yaml
+secrets.yml
+secret.json
+secrets.json
+*.secret.yaml
+*.secret.yml
+*.secret.json
 
 # Python virtual environments
 .python-version

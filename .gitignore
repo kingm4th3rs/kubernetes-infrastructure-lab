@@ -6,13 +6,28 @@ credentials/
 *.crt
 kubeconfig
 admin.conf
+
+# Environment files
 .env
+.env.*
+!.env.example
+!.env.*.example
 
 # Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# Python test and analysis artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+coverage.xml
+htmlcov/
 
 # Terraform state
 *.tfstate
@@ -45,6 +60,12 @@ admin.conf
 cloud-init/
 snapshots/
 backups/
+
+# Local database files and backups
+*.sqlite3
+*.db
+*.dump
+*.bak
 
 # Python virtual environments
 .python-version

@@ -198,34 +198,79 @@ SELECT datname FROM pg_database
 WHERE datname IN ('employee_django', 'employee_go');
 ~~~
 
-Create only the objects that are missing. For each new role, use `\\password` so PostgreSQL prompts for the password rather than requiring it in SQL or shell history:
+Create only the objects that are missing. For each new role, use `\password` so PostgreSQL prompts for the password rather than requiring it in SQL or shell history:
 
 ~~~sql
 CREATE ROLE employee_django LOGIN;
-\\password employee_django
+\password employee_django
 CREATE DATABASE employee_django OWNER employee_django;
 
 CREATE ROLE employee_go LOGIN;
-\\password employee_go
+\password employee_go
 CREATE DATABASE employee_go OWNER employee_go;
 ~~~
 
 The passwords entered here must match the values entered when creating the application Secrets. If a role or database already exists, do not run its `CREATE` statement again. Review ownership and permissions before proceeding.
 
-### Apply the application schema
+### Schema initialization
 
-The Django backend has checked-in Django migrations. The Go models use the same Django-style table names, but the Go server does **not** run GORM AutoMigrate and the repository does not currently contain a separate Go SQL migration set.
+The Django backend has checked-in Django migrations. The Go models use the same Django-style table names, but the Go server does **not** run GORM AutoMigrate and the repository does not currently contain a separate Go SQL migration set. Run the schema initialization only after deploying the application images; the exact steps are in [Run database migrations](#7-run-database-migrations-and-wait-for-workloads).
 
-First, deploy the Django image as part of the Helm release in the next section, then run Django's migrations against its own database:
+
+## 6. Validate and install the Helm chart
+
+The chart is located at:
+
+`projects/employee-management-benchmark/deployment/helm/employee-management/`
+
+Lint and render it before installation:
+
+~~~bash
+helm lint projects/employee-management-benchmark/deployment/helm/employee-management
+
+helm template employee-management \
+  projects/employee-management-benchmark/deployment/helm/employee-management \
+  --namespace employee-benchmark
+~~~
+
+Install or update the release. The four `workloads` indexes correspond to the order in the tracked `values.yaml`: Django API, Django frontend, Go API, Go frontend.
+
+~~~bash
+helm upgrade --install employee-management \
+  projects/employee-management-benchmark/deployment/helm/employee-management \
+  --namespace employee-benchmark \
+  --set-string "workloads[0].image=${REGISTRY}/employee-django:1.0.1" \
+  --set-string "workloads[1].image=${REGISTRY}/employee-django-frontend:1.0.1" \
+  --set-string "workloads[2].image=${REGISTRY}/employee-go:1.0.1" \
+  --set-string "workloads[3].image=${REGISTRY}/employee-go-frontend:1.0.1"
+~~~
+
+The chart's checked-in values currently set `CACHE_ENABLED=true` for both APIs. That means Redis must be reachable and the `redis-credentials` Secret must be correct. To run without Redis, first create and review a values override that sets `CACHE_ENABLED=false` for both API workloads; do not assume removing the Secret references alone disables cache.
+
+## 7. Wait for workloads and run database migrations
+
+After Helm creates the deployments, wait for the four workloads:
+
+~~~bash
+kubectl rollout status deployment/employee-django-api -n employee-benchmark --timeout=180s
+kubectl rollout status deployment/employee-django-frontend -n employee-benchmark --timeout=180s
+kubectl rollout status deployment/employee-go-api -n employee-benchmark --timeout=180s
+kubectl rollout status deployment/employee-go-frontend -n employee-benchmark --timeout=180s
+
+kubectl get pods,services -n employee-benchmark -o wide
+kubectl get endpointslices -n employee-benchmark
+~~~
+
+Run the Django migrations against `employee_django` after the API Pod is available:
 
 ~~~bash
 kubectl exec -n employee-benchmark deployment/employee-django-api -- \
   python manage.py migrate --noinput
 ~~~
 
-For a fresh `employee_go` database, the current baseline schema can be created by applying the same checked-in Django migrations to that database using a one-off Job. This matches the current shared table-name design; verify the result against the Go models before using a populated or existing database.
+For a fresh `employee_go` database, apply the same checked-in Django migration set to create the baseline tables expected by the Go models. The project currently does not contain a separate Go SQL migration set. This shared-schema approach follows the existing table-name mapping, but it should be checked against the Go models before using an existing or populated database.
 
-Set `REGISTRY` as in Section 3, then apply:
+Set `REGISTRY` as in Section 3, then create the one-off migration Job:
 
 ~~~bash
 cat <<EOF | kubectl apply -f -
@@ -269,7 +314,7 @@ spec:
 EOF
 ~~~
 
-Wait for the Job and inspect its logs:
+Wait for the Job and inspect its output:
 
 ~~~bash
 kubectl wait -n employee-benchmark \
@@ -278,66 +323,8 @@ kubectl wait -n employee-benchmark \
 kubectl logs -n employee-benchmark job/worksync-go-schema-init
 ~~~
 
-Do not run schema initialization blindly against an existing or populated database. Take a backup first and review Django migration state. The Go `cmd/schema-check` utility verifies required tables can be queried; it does not create them.
+Do not run schema initialization blindly against an existing or populated database. Take a backup first and review its Django migration state. The Go `cmd/schema-check` utility verifies that required tables can be queried; it does not create them.
 
-## 6. Validate and install the Helm chart
-
-The chart is located at:
-
-`projects/employee-management-benchmark/deployment/helm/employee-management/`
-
-Lint and render it before installation:
-
-~~~bash
-helm lint projects/employee-management/ deployment/helm/employee-management
-~~~
-
-If the command above reports a path error, use the exact chart path below (the canonical path):
-
-~~~bash
-helm lint projects/employee-management-benchmark/deployment/helm/employee-management
-
-helm template employee-management \
-  projects/employee-management-benchmark/deployment/helm/employee-management \
-  --namespace employee-benchmark
-~~~
-
-Install or update the release. The four `workloads` indexes correspond to the order in the tracked `values.yaml`: Django API, Django frontend, Go API, Go frontend.
-
-~~~bash
-helm upgrade --install employee-management \
-  projects/employee-management-benchmark/deployment/helm/employee-management \
-  --namespace employee-benchmark \
-  --set-string "workloads[0].image=${REGISTRY}/employee-django:1.0.1" \
-  --set-string "workloads[1].image=${REGISTRY}/employee-django-frontend:1.0.1" \
-  --set-string "workloads[2].image=${REGISTRY}/employee-go:1.0.1" \
-  --set-string "workloads[3].image=${REGISTRY}/employee-go-frontend:1.0.1"
-~~~
-
-The chart's checked-in values currently set `CACHE_ENABLED=true` for both APIs. That means Redis must be reachable and the `redis-credentials` Secret must be correct. To run without Redis, first create and review a values override that sets `CACHE_ENABLED=false` for both API workloads; do not assume removing the Secret references alone disables cache.
-
-## 7. Run database migrations and wait for workloads
-
-After Helm creates the deployments, wait for the four workloads:
-
-~~~bash
-kubectl rollout status deployment/employee-django-api -n employee-benchmark --timeout=180s
-kubectl rollout status deployment/employee-django-frontend -n employee-benchmark --timeout=180s
-kubectl rollout status deployment/employee-go-api -n employee-benchmark --timeout=180s
-kubectl rollout status deployment/employee-go-frontend -n employee-benchmark --timeout=180s
-
-kubectl get pods,services -n employee-benchmark -o wide
-kubectl get endpointslices -n employee-benchmark
-~~~
-
-Run the Django migrations against `employee_django` after the API Pod is available:
-
-~~~bash
-kubectl exec -n employee-benchmark deployment/employee-django-api -- \
-  python manage.py migrate --noinput
-~~~
-
-The Go-schema Job from Section 5 handles `employee_go`. Check that it completed successfully before using the Go API.
 
 ## 8. Verify API and frontend access
 
@@ -377,6 +364,48 @@ Do not share Secret values or unredacted environment dumps when asking for help.
 
 The benchmark runner uses an administrator account and prompts for its password. Create/verify an admin account for the selected backend before running it. A regular self-registered employee account is not sufficient for the read-only admin dashboard workload.
 
+Create an administrator account for each backend if you intend to use the admin UI or run the k6 smoke tests.
+
+For Django, the custom user manager assigns the admin role when `createsuperuser` is used:
+
+~~~bash
+kubectl exec -it -n employee-benchmark deployment/employee-django-api -- \
+  python manage.py createsuperuser
+~~~
+
+For Go, the repository includes `backend/go/cmd/admin-provision`. It creates the fixed account `go.admin.test@example.com` if it does not already exist. Run it from a workstation with Go 1.25.14+ installed. In one terminal, forward the PostgreSQL primary Service:
+
+~~~bash
+kubectl port-forward -n databases svc/postgres-primary 15432:5432
+~~~
+
+In a second terminal:
+
+~~~bash
+cd projects/employee-management-benchmark/backend/go
+
+bash <<'BASH'
+set -euo pipefail
+set +x
+read -r -s -p "Password for employee_go database role: " DB_PASSWORD
+printf '\n'
+read -r -s -p "Password for Go admin account (8+ characters): " ADMIN_PASSWORD
+printf '\n'
+
+DB_HOST=127.0.0.1 \
+DB_PORT=15432 \
+DB_NAME=employee_go \
+DB_USER=employee_go \
+DB_PASSWORD="$DB_PASSWORD" \
+ADMIN_PASSWORD="$ADMIN_PASSWORD" \
+go run ./cmd/admin-provision
+
+unset DB_PASSWORD ADMIN_PASSWORD
+BASH
+~~~
+
+Keep the port-forward running while the provisioning command executes. The helper does not print or retrieve an existing account password; if the account already exists, it makes no changes.
+
 ~~~bash
 cd projects/employee-management-benchmark/benchmarks
 
@@ -401,7 +430,7 @@ The current benchmark runner is Cilium-specific. Historical Calico results are a
 | `backend/django/Dockerfile` | Django/Gunicorn image build |
 | `backend/go/Dockerfile` | Multi-stage Go API image build |
 
-The application environment variables and required Secret keys are defined in the Helm values. When changing a variable name or Secret key, update the deployment values and the application code together.
+The application environment variables and required Secret keys are defined in the Helm values. When changing a variable name or Secret key, update the deployment values and the application code together. For deployments on a different node network, update `DJANGO_ALLOWED_HOSTS` in the Helm values to include the hostnames/IPs used to reach Django; the committed list contains the captured homelab addresses.
 
 ## 11. Full platform deployment path
 

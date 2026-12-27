@@ -11,6 +11,8 @@ This is a learning and benchmarking project, not a production-ready HR or timeke
 
 > **Runtime reference:** Kubernetes and application details in the infrastructure documentation are based on the captured environment on 22 December 2026. Check the live Helm release and cluster before relying on image tags, Pod placement, or runtime settings.
 
+> **Deploying WorkSync?** Start with the repository [Quick Start](../../QUICKSTART.md) for the image build, Secret setup, PostgreSQL preparation, schema migrations, Helm installation, and verification sequence.
+
 ## 1. What the application does
 
 WorkSync provides two role-based experiences.

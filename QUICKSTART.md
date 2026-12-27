@@ -214,7 +214,7 @@ The passwords entered here must match the values entered when creating the appli
 
 ### Schema initialization
 
-The Django backend has checked-in Django migrations. The Go models use the same Django-style table names, but the Go server does **not** run GORM AutoMigrate and the repository does not currently contain a separate Go SQL migration set. Run the schema initialization only after deploying the application images; the exact steps are in [Run database migrations](#7-run-database-migrations-and-wait-for-workloads).
+The Django backend has checked-in Django migrations. The Go models use the same Django-style table names, but the Go server does **not** run GORM AutoMigrate and the repository does not currently contain a separate Go SQL migration set. Run the schema initialization only after deploying the application images; the exact steps are in [Run database migrations](#7-wait-for-workloads-and-run-database-migrations).
 
 
 ## 6. Validate and install the Helm chart
@@ -362,9 +362,7 @@ Do not share Secret values or unredacted environment dumps when asking for help.
 
 ## 9. Run a benchmark smoke test
 
-The benchmark runner uses an administrator account and prompts for its password. Create/verify an admin account for the selected backend before running it. A regular self-registered employee account is not sufficient for the read-only admin dashboard workload.
-
-Create an administrator account for each backend if you intend to use the admin UI or run the k6 smoke tests.
+The benchmark runner uses an administrator account and prompts for its password. A regular self-registered employee account is not sufficient for the read-only admin dashboard workload. Create an administrator account for each backend before using the admin UI or running the k6 smoke tests.
 
 For Django, the custom user manager assigns the admin role when `createsuperuser` is used:
 

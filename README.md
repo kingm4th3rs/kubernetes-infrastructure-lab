@@ -6,6 +6,13 @@ This repository contains both the **current environment** and **artifacts from e
 
 > **State snapshot: 22 December 2026.** Runtime details below are based on cluster output captured on that date. Refresh the live cluster before treating a snapshot as an operational runbook.
 
+## Start here
+
+New to the repository? Begin with the [Quick Start](QUICKSTART.md). It walks through deploying the WorkSync application to an existing Kubernetes cluster, including image builds, required Secrets, PostgreSQL roles/databases, schema initialization, Helm installation, and verification.
+
+The Quick Start is intentionally scoped to the application layer. It is **not** a clean-host, one-command rebuild of the entire infrastructure; review its fresh-cluster warnings before using the historical Kubespray or Patroni configuration.
+
+
 ## What this project is about
 
 The lab is designed as a practical learning environment. It explores how the infrastructure layers fit together rather than treating Kubernetes as a black box:
@@ -97,7 +104,7 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 
 | Path | Purpose |
 |---|---|
-| <code>docs/environment.md</code> | VM provisioning, network plan, versions, current components, and caveats |
+| <code>QUICKSTART.md</code> | Start-to-finish WorkSync application deployment on an existing Kubernetes platform |\n| <code>docs/environment.md</code> | VM provisioning, network plan, versions, current components, and caveats |
 | <code>docs/pre-kubernetes-host-and-vm-preparation.md</code> | Chronological host, VM, cloud-init, Ubuntu, Ansible, and pre-Kubespray checklist |
 | <code>docs/virtualization-and-node-bootstrap.md</code> | Detailed KVM/libvirt VM creation, cloud-init, and Ubuntu node preparation |
 | <code>docs/kubespray-and-kubernetes-deployment.md</code> | Ansible inventory, Kubespray configuration, Kubernetes bootstrap, and CNI transition |

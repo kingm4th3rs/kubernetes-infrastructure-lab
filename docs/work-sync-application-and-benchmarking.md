@@ -2,7 +2,7 @@
 
 This guide connects the WorkSync employee-management application to the Kubernetes platform. It explains the shared frontend architecture, the Django and Go backend implementations, the API compatibility work, Helm deployment, and the k6 benchmark process.
 
-For the application feature overview, complete API table, source layout, and project-specific reference, start with the [WorkSync project README](../projects/employee-management-benchmark/README.md).
+For the application feature overview, complete API table, source layout, and project-specific reference, start with the [WorkSync project README](../projects/employee-management-benchmark/README.md). For a concise end-to-end deployment sequence, use the repository [Quick Start](../QUICKSTART.md).
 
 > **Configuration reference:** the checked-in source and Helm files describe the repository state. The infrastructure snapshot used for this guide was captured on 22 December 2026. Verify the live release before assuming image tags, Pod placement, environment variables, or readiness state are unchanged.
 

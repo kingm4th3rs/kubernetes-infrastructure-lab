@@ -238,6 +238,7 @@ ensure_dhcp_reservation() {
     local mac="$3"
     local xml
     local leases
+    local active_lease
 
     xml="$(as_root virsh -c qemu:///system net-dumpxml "$NETWORK")"
     leases="$(as_root virsh -c qemu:///system net-dhcp-leases "$NETWORK")"
@@ -248,12 +249,12 @@ ensure_dhcp_reservation() {
     fi
 
     if grep -Fqi "$mac" <<<"$xml"; then
-        grep -Fq "$ip" <<<"$xml" || die "MAC $mac already has a different DHCP reservation."
+        grep -Fq "ip='$ip'" <<<"$xml" || die "MAC $mac already has a different DHCP reservation."
         echo "DHCP reservation already present: $name $ip $mac"
         return
     fi
 
-    if grep -Fq "$ip" <<<"$xml"; then
+    if grep -Fq "ip='$ip'" <<<"$xml"; then
         die "IP $ip is already reserved by another MAC address."
     fi
 

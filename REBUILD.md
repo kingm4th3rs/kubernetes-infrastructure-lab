@@ -42,6 +42,15 @@ Before installing Omarchy:
 5. Preserve LINSTOR/DRBD worker disks and PostgreSQL/Redis backup material separately from the VM operating-system disks.
 6. Verify the external copy is readable and that every QCOW2 backing-chain file is present.
 
+Stop new application writes, then shut down Worker 01, Worker 02, and the control-plane VM cleanly. Run the repository backup gate from the current Ubuntu host:
+
+```bash
+BACKUP_ROOT="/media/$USER/EXTERNAL_BACKUP" \
+  bash /mnt/k8s-lab/kubernetes-infrastructure-lab/scripts/rebuild/backup-before-omarchy.sh
+```
+
+Replace the example with the external drive's actual mounted path. The script refuses running VMs and backup partitions on the same physical device, copies the whole lab filesystem and libvirt definitions, and verifies file contents. Do not start the installer unless it reports PASS and the backup is independently readable.
+
 Use the preflight commands in [Omarchy host preparation](docs/rebuild/host-omarchy.md). Do not start the installer until the backup has been checked.
 
 ## Phase 1 — Install Omarchy and restore the lab filesystem

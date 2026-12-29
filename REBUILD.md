@@ -151,11 +151,11 @@ If Ansible privilege escalation requires an interactive password, use:
 ASK_BECOME_PASS=1 bash scripts/deploy-cluster.sh
 ```
 
-The fresh profile enables Cilium's main advanced capabilities: eBPF kube-proxy replacement, VXLAN, BPF masquerading, Hubble and metrics, host firewall capability, L7/DNS policy proxying, Gateway API, LoadBalancer IPAM, L2 announcements, BGP control-plane CRDs, WireGuard encryption, bandwidth management and BBR.
+The fresh profile enables Cilium's main advanced capabilities: eBPF kube-proxy replacement, VXLAN, BPF masquerading, Hubble and metrics, host firewall capability, L7/DNS policy proxying, LoadBalancer IPAM, L2 announcements, BGP control-plane support, WireGuard encryption, bandwidth management and BBR. Gateway API is activated in a second Helm upgrade after the matching CRDs are installed.
 
 Cilium VXLAN uses UDP/8472. WireGuard uses UDP/51871. The host bootstrap scopes firewall rules to the private libvirt bridge.
 
-After deployment, the script installs the Gateway API standard CRDs and applies the Cilium L2 announcement policy. Cilium BGP control-plane support is enabled; a separate FRR/BGP peer and advertisements must be configured before BGP sessions or route advertisement can become active. L2 announcements use `enp1s0` and the reserved LoadBalancer range on the libvirt network; they are not announcements on the physical LAN.
+After Kubespray finishes the initial Cilium deployment, the script installs the Gateway API standard CRDs, upgrades the existing Cilium Helm release to enable `gatewayAPI.enabled`, waits for the Cilium agent/operator rollout, and applies the Cilium L2 announcement policy. Cilium BGP control-plane support is enabled; a separate FRR/BGP peer and advertisements must be configured before BGP sessions or route advertisement can become active. L2 announcements use `enp1s0` and the reserved LoadBalancer range on the libvirt network; they are not announcements on the physical LAN.
 
 ## Phase 6 — Initialize fresh storage and databases
 

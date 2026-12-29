@@ -40,7 +40,7 @@ The active Kubespray inventory enables:
 - eBPF kube-proxy replacement and BPF masquerading.
 - NodeLocalDNS with Cilium transparent DNS interception disabled.
 - Hubble, Relay, UI, agent/operator Prometheus metrics, and Hubble metrics for DNS, drops, TCP, flow, flows-to-world, port distribution, ICMP and HTTP v2.
-- L7 policy proxy and Gateway API support.
+- L7 policy proxy. Gateway API is enabled in a second Helm upgrade after the matching Gateway API v1.6.3 standard CRDs are installed.
 - Cilium LoadBalancer IPAM using `192.168.122.240–249`.
 - L2 announcements on guest interface `enp1s0`.
 - BGP control-plane support. BGP peers and advertisements require a separately configured router (for example FRR) and are not active merely because the controller is enabled.
@@ -49,7 +49,7 @@ The active Kubespray inventory enables:
 - Host firewall capability.
 - Egress Gateway capability.
 
-Cilium options are enabled through the Kubespray v2.32.0 variables and Cilium 1.20.6 Helm chart values. Gateway API CRDs are installed after Kubernetes deployment. A Cilium L2 Announcement Policy is applied after the Cilium CRD becomes available.
+Cilium options are enabled through Kubespray v2.32.0 variables and Cilium 1.20.6 Helm chart values. The first Cilium installation leaves Gateway API disabled; after Kubernetes is available, the deployment script installs the matching Gateway API v1.6.3 standard CRDs and then upgrades the existing Cilium Helm release with `gatewayAPI.enabled=true`. A Cilium L2 Announcement Policy is applied after the corresponding Cilium CRD becomes available.
 
 ### Network prerequisites
 

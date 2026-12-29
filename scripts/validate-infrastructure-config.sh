@@ -89,7 +89,7 @@ expected = {
     "cilium_enable_bandwidth_manager": True,
     "cilium_enable_bandwidth_manager_bbr": True,
     "cilium_enable_host_firewall": True,
-    "cilium_gateway_api_enabled": True,
+    "cilium_gateway_api_enabled": False,
     "cilium_loadbalancer_ip_pools": [
         {
             "name": "k8s-lab-services",

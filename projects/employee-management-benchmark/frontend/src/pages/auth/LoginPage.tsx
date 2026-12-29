@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Activity, ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 
 export default function LoginPage() {
   const { login, user, loading } = useAuth()

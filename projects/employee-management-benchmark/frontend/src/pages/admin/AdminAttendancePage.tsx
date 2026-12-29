@@ -88,7 +88,10 @@ export default function AdminAttendancePage() {
   }, [appliedFilters, page])
 
   useEffect(() => {
-    void loadAttendance()
+    const timer = window.setTimeout(() => {
+      void loadAttendance()
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [loadAttendance])
 
   function applyFilters(event: React.FormEvent<HTMLFormElement>) {

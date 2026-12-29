@@ -17,7 +17,7 @@ import {
   type LeaveStatus,
   type LeaveType,
 } from '../../api/leave'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 
 function getErrorMessage(error: unknown) {
   if (
@@ -105,7 +105,10 @@ export default function LeavePage() {
   }, [])
 
   useEffect(() => {
-    void loadRequests()
+    const timer = window.setTimeout(() => {
+      void loadRequests()
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [loadRequests])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {

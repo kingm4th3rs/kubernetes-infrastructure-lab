@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Activity, CalendarDays, Clock3, LogOut, Users } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/client'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 
 interface DashboardMetrics {
   present_employees: number

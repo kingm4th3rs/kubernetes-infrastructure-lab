@@ -16,7 +16,7 @@ import {
   type AdminLeaveRequest,
 } from '../../api/adminLeave'
 import type { LeaveStatus } from '../../api/leave'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 
 function getErrorMessage(error: unknown): string {
   if (
@@ -90,16 +90,28 @@ export default function AdminLeaveRequestsPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  const loadRequests = useCallback(async (targetPage = page) => {
+  const activeFilters = {
+    status: statusFilter,
+    employee_id: employeeFilter,
+    start_date: startDate,
+    end_date: endDate,
+  }
+
+  const loadRequests = useCallback(async (
+    targetPage: number,
+    filters: {
+      status: LeaveStatus | ''
+      employee_id: string
+      start_date: string
+      end_date: string
+    },
+  ) => {
     setLoading(true)
     setError('')
 
     try {
       const data = await getAdminLeaveRequests({
-        status: statusFilter,
-        employee_id: employeeFilter,
-        start_date: startDate,
-        end_date: endDate,
+        ...filters,
         page: targetPage,
       })
 
@@ -117,16 +129,24 @@ export default function AdminLeaveRequestsPage() {
     } finally {
       setLoading(false)
     }
-  }, [page, statusFilter, employeeFilter, startDate, endDate])
+  }, [])
 
   useEffect(() => {
-    void loadRequests(1)
-  }, [])
+    const timer = window.setTimeout(() => {
+      void loadRequests(1, {
+        status: 'pending',
+        employee_id: '',
+        start_date: '',
+        end_date: '',
+      })
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [loadRequests])
 
   async function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSuccess('')
-    await loadRequests(1)
+    await loadRequests(1, activeFilters)
   }
 
   async function handleReview(
@@ -158,7 +178,7 @@ export default function AdminLeaveRequestsPage() {
       )
 
       setSuccess(result.message)
-      await loadRequests(page)
+      await loadRequests(page, activeFilters)
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -316,7 +336,7 @@ export default function AdminLeaveRequestsPage() {
 
             <button
               type="button"
-              onClick={() => void loadRequests(page)}
+              onClick={() => void loadRequests(page, activeFilters)}
               disabled={loading}
               className="flex items-center gap-2 rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
@@ -461,7 +481,7 @@ export default function AdminLeaveRequestsPage() {
 
             <div className="flex gap-2">
               <button
-                onClick={() => void loadRequests(page - 1)}
+                onClick={() => void loadRequests(page - 1, activeFilters)}
                 disabled={!hasPrevious || loading}
                 className="flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
               >
@@ -470,7 +490,7 @@ export default function AdminLeaveRequestsPage() {
               </button>
 
               <button
-                onClick={() => void loadRequests(page + 1)}
+                onClick={() => void loadRequests(page + 1, activeFilters)}
                 disabled={!hasNext || loading}
                 className="flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
               >

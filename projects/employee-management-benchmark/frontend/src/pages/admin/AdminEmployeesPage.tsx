@@ -52,7 +52,7 @@ export default function AdminEmployeesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const loadEmployees = useCallback(async (targetPage = page) => {
+  const loadEmployees = useCallback(async (targetPage = 1) => {
     setLoading(true)
     setError('')
 
@@ -69,10 +69,13 @@ export default function AdminEmployeesPage() {
     } finally {
       setLoading(false)
     }
-  }, [page])
+  }, [])
 
   useEffect(() => {
-    void loadEmployees(1)
+    const timer = window.setTimeout(() => {
+      void loadEmployees(1)
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [loadEmployees])
 
   return (

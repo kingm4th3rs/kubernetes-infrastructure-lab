@@ -11,7 +11,7 @@ import AdminEmployeesPage from './pages/admin/AdminEmployeesPage'
 import AdminAttendancePage from './pages/admin/AdminAttendancePage'
 import AdminProfilePage from './pages/admin/AdminProfilePage'
 import ProtectedRoute from './components/ProtectedRoute'
-import { useAuth } from './context/AuthContext'
+import { useAuth } from './context/useAuth'
 
 function HomeRedirect() {
   const { user } = useAuth()

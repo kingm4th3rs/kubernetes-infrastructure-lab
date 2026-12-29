@@ -14,7 +14,7 @@ import {
   getAttendanceHistory,
   type AttendanceRecord,
 } from '../../api/attendance'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 
 function getErrorMessage(error: unknown) {
   if (
@@ -83,7 +83,10 @@ export default function AttendancePage() {
   }, [])
 
   useEffect(() => {
-    void loadHistory()
+    const timer = window.setTimeout(() => {
+      void loadHistory()
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [loadHistory])
 
   async function handleAttendanceAction(action: 'in' | 'out') {

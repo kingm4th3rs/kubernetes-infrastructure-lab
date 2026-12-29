@@ -1,6 +1,6 @@
 import { Activity, CalendarDays, Clock3, LogOut, UserRound } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 
 export default function EmployeeDashboard() {
   const { user, logout } = useAuth()

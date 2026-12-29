@@ -58,9 +58,10 @@ cilium_enable_bandwidth_manager_bbr: true
 # Host firewall enforcement is available for Cilium host policies. No
 # restrictive host policy is installed automatically by this setting alone.
 cilium_enable_host_firewall: true
-# Gateway API is enabled in Cilium; standard Gateway API CRDs are installed by
-# scripts/install-cilium-gateway-api-crds.sh after the cluster is deployed.
-cilium_gateway_api_enabled: true
+# Gateway API CRDs must exist before Cilium enables its Gateway API controller.
+# scripts/deploy-cluster.sh installs the CRDs after Kubernetes is up, then
+# upgrades the Cilium Helm release with gatewayAPI.enabled=true.
+cilium_gateway_api_enabled: false
 
 # Cilium LoadBalancer IPAM range; excluded from the libvirt DHCP pool.
 cilium_loadbalancer_ip_pools:

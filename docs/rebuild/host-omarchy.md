@@ -35,8 +35,14 @@ Do not run a generic `pacman -Syu` as a replacement for Omarchy's update workflo
 
 The lab will be a separate Btrfs subvolume on the encrypted Omarchy filesystem, mounted at `/mnt/k8s-lab`. This is not a separate partition and does not require repartitioning after installation.
 
+Clone the bootstrap helper into your home directory first:
+
 ```bash
-cd /path/to/kubernetes-infrastructure-lab
+git clone --branch rebuild/ryoku-k8s-cilium \
+  https://github.com/kingm4th3rs/kubernetes-infrastructure-lab.git \
+  "$HOME/kubernetes-infrastructure-lab"
+
+cd "$HOME/kubernetes-infrastructure-lab"
 sudo bash scripts/rebuild/prepare-btrfs-lab-storage.sh
 ```
 
@@ -66,8 +72,6 @@ References: [Btrfs documentation](https://btrfs.readthedocs.io/en/stable/), [QEM
 ## 4. Clone the rebuild repository
 
 ```bash
-sudo install -d -m 0755 /mnt/k8s-lab
-sudo chown "$USER":"$USER" /mnt/k8s-lab
 git clone --branch rebuild/ryoku-k8s-cilium \
   https://github.com/kingm4th3rs/kubernetes-infrastructure-lab.git \
   /mnt/k8s-lab/kubernetes-infrastructure-lab

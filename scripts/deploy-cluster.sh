@@ -50,6 +50,17 @@ echo "========== INSTALL GATEWAY API CRDS =========="
 "$PROJECT_DIR/scripts/install-cilium-gateway-api-crds.sh"
 
 echo
+echo "========== ENABLE CILIUM GATEWAY API AFTER CRDS =========="
+helm upgrade cilium oci://quay.io/cilium/charts/cilium \
+    --version 1.20.6 \
+    --namespace kube-system \
+    --reuse-values \
+    --set gatewayAPI.enabled=true \
+    --wait --timeout 10m
+kubectl rollout status daemonset/cilium -n kube-system --timeout=10m
+kubectl rollout status deployment/cilium-operator -n kube-system --timeout=10m
+
+echo
 echo "========== APPLY CILIUM L2 ANNOUNCEMENT POLICY =========="
 kubectl wait --for=condition=Established --timeout=120s crd/ciliuml2announcementpolicies.cilium.io
 kubectl apply -f "$PROJECT_DIR/manifests/network/cilium-l2-announcement-policy.yaml"

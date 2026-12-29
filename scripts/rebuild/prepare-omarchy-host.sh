@@ -130,8 +130,8 @@ if command -v ufw >/dev/null 2>&1 && sudo ufw status | grep -q "Status: active";
     sudo ufw route allow in on virbr0 out on virbr0 proto udp from 192.168.122.0/24 to 192.168.122.0/24 port 8472 comment "Cilium VXLAN"
     sudo ufw route allow in on virbr0 out on virbr0 proto udp from 192.168.122.0/24 to 192.168.122.0/24 port 51871 comment "Cilium WireGuard"
     sudo ufw route allow in on virbr0 out on virbr0 proto tcp from 192.168.122.0/24 to 192.168.122.0/24 port 4240 comment "Cilium health"
-    sudo ufw allow in on virbr0 from 192.168.122.0/24 to 192.168.122.240/29 port 80 proto tcp comment "Cilium Gateway HTTP"
-    sudo ufw allow in on virbr0 from 192.168.122.0/24 to 192.168.122.240/29 port 443 proto tcp comment "Cilium Gateway HTTPS"
+    sudo ufw allow in on virbr0 from 192.168.122.0/24 to 192.168.122.240/28 port 80 proto tcp comment "Cilium Gateway HTTP"
+    sudo ufw allow in on virbr0 from 192.168.122.0/24 to 192.168.122.240/28 port 443 proto tcp comment "Cilium Gateway HTTPS"
     sudo ufw status verbose
 else
     echo "UFW is not active; no UFW rules were changed."

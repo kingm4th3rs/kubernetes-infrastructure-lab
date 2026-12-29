@@ -80,8 +80,12 @@ else
 fi
 
 echo
-echo "========== PREPARE LIBVIRT STORAGE DIRECTORIES =========="
-install -d -m 0755 "$LAB_ROOT/images"
+echo "========== SET LAB OWNERSHIP AND PREPARE STORAGE DIRECTORIES =========="
+lab_user="${SUDO_USER:-root}"
+lab_group="$(id -gn "$lab_user")"
+install -d -m 0755 -o "$lab_user" -g "$lab_group" "$LAB_ROOT"
+install -d -m 0755 -o "$lab_user" -g "$lab_group" \
+    "$LAB_ROOT/images" "$LAB_ROOT/cloud-init" "$LAB_ROOT/automation" "$LAB_ROOT/backups"
 
 image_attrs="$(lsattr -d "$LAB_ROOT/images" | awk '{print $1}')"
 if [[ "$image_attrs" != *C* ]]; then
@@ -90,8 +94,6 @@ if [[ "$image_attrs" != *C* ]]; then
     fi
     chattr +C "$LAB_ROOT/images"
 fi
-
-install -d -m 0755 "$LAB_ROOT/cloud-init" "$LAB_ROOT/automation" "$LAB_ROOT/backups"
 
 image_attrs="$(lsattr -d "$LAB_ROOT/images" | awk '{print $1}')"
 [[ "$image_attrs" == *C* ]] || die "NOCOW attribute was not set on $LAB_ROOT/images."

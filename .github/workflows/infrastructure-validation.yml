@@ -9,6 +9,9 @@ on:
       - "inventory/k8s-lab/**"
       - "scripts/deploy-cluster.sh"
       - "scripts/validate-infrastructure-config.sh"
+      - "scripts/rebuild/**"
+      - "inventory/archive/**"
+      - "manifests/databases/patroni/**"
       - ".github/workflows/infrastructure-validation.yml"
   pull_request:
     branches:
@@ -17,6 +20,9 @@ on:
       - "inventory/k8s-lab/**"
       - "scripts/deploy-cluster.sh"
       - "scripts/validate-infrastructure-config.sh"
+      - "scripts/rebuild/**"
+      - "inventory/archive/**"
+      - "manifests/databases/patroni/**"
       - ".github/workflows/infrastructure-validation.yml"
   workflow_dispatch:
 
@@ -55,7 +61,8 @@ jobs:
             scripts/deploy-cluster.sh \
             scripts/verify-cluster.sh \
             scripts/validate-infrastructure-config.sh \
-            scripts/rebuild/prepare-ryoku-host.sh
+            scripts/rebuild/prepare-ryoku-host.sh \
+            scripts/rebuild/create-vms.sh
 
       - name: Validate inventory and Kubespray playbook syntax
         run: |

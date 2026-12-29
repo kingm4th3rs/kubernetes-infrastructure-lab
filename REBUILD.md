@@ -57,7 +57,7 @@ Use the preflight commands in [Omarchy host preparation](docs/rebuild/host-omarc
 
 Read [Omarchy Host Preparation](docs/rebuild/host-omarchy.md) first.
 
-Use the official Omarchy x86-64 ISO. The installer always encrypts the selected installation using LUKS. Full-disk install erases the selected disk; the free-space installation option uses unallocated space. Review the live partition list carefully and preserve the existing `/mnt/k8s-lab` partition. Save the LUKS passphrase securely.
+Use the official Omarchy x86-64 ISO. The installer always encrypts the selected installation using LUKS. Full-disk install erases the selected disk; the free-space installation option needs enough unallocated space. Review the live partition list carefully and preserve the existing `/mnt/k8s-lab` partition. If the installer does not show sufficient unallocated space, cancel instead of guessing: after the verified backup, either plan an offline shrink of only the old Ubuntu system partition or choose full-disk installation and restore `/mnt/k8s-lab` from the external backup. Save the LUKS passphrase securely.
 
 After installation, mount the lab filesystem by its verified UUID at `/mnt/k8s-lab` and confirm:
 

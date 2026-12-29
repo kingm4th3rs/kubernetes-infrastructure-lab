@@ -93,7 +93,7 @@ The script installs the host-side virtualization and automation packages:
 - `swtpm` and `cloud-utils` for virtual TPM support and cloud-init seed ISO creation
 - `openssh`, `git`, and `uv` for host-side access and automation
 
-It enables the modular system libvirt daemons, checks KVM, ensures the default NAT network uses the expected `192.168.122.1` gateway, and creates/verifies the `k8s-lab` directory pool at `/mnt/k8s-lab/images`. It does not format partitions or create, delete, or modify VM disks.
+It enables the modular QEMU, network, and storage driver services at boot as well as their sockets, checks KVM, ensures the default NAT network uses the expected `192.168.122.1` gateway, and creates/verifies the `k8s-lab` directory pool at `/mnt/k8s-lab/images`. Enabling the driver services is deliberate: libvirt recommends starting these services at boot when persistent domains, networks, and pools use autostart. It does not format partitions or create, delete, or modify VM disks.
 
 ### Omarchy firewall
 
@@ -142,9 +142,9 @@ Before creating VMs, confirm:
 
 ```bash
 test -c /dev/kvm
-systemctl is-active virtqemud.socket
-systemctl is-active virtnetworkd.socket
-systemctl is-active virtstoraged.socket
+systemctl is-enabled virtqemud.service virtnetworkd.service virtstoraged.service
+systemctl is-active virtqemud.service virtnetworkd.service virtstoraged.service
+systemctl is-active virtqemud.socket virtnetworkd.socket virtstoraged.socket
 systemctl is-active virtqemud.service
 systemctl is-active virtnetworkd.service
 virsh -c qemu:///system net-info default

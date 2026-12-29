@@ -1,6 +1,6 @@
 # Lab Environment
 
-This document records how the lab machines were provisioned and what was running in the Kubernetes cluster in the snapshot captured on 22 December 2026. It deliberately separates the original bootstrap configuration from the current live configuration.
+This document records how the lab machines were provisioned and what was running in the Kubernetes cluster in the snapshot captured on 22 December 2026. It is historical runtime evidence, not the new desired-state rebuild profile. Start a fresh Ryoku/Arch + Cilium-first rebuild with [REBUILD.md](../REBUILD.md) and the [version matrix](rebuild/version-matrix.md).
 
 ## 1. Host and virtualization
 
@@ -204,11 +204,11 @@ The captured live configuration uses:
 | Per-node allocation | /24 |
 | kube-proxy replacement | enabled |
 
-The current pod IPs in the captured output (including 10.234.0.x and 10.234.2.x) match the Cilium pool. This is different from the old Calico subnet that remains in the Kubespray inventory. The datapath, IPAM design, migration history, and Hubble setup are explained in [Cilium, eBPF, VXLAN, and Hubble](cilium-networking-and-hubble.md).
+The pod IPs in the captured output (including 10.234.0.x and 10.234.2.x) match the previous runtime Cilium pool. The old Calico subnet is retained in the historical Calico variables file; the new rebuild inventory explicitly uses the Cilium pool. The datapath, IPAM design, migration history, and Hubble setup are explained in [Cilium, eBPF, VXLAN, and Hubble](cilium-networking-and-hubble.md).
 
 Cilium kube-proxy replacement handles Kubernetes service forwarding through Cilium's eBPF datapath. Consequently, the old <code>kube_proxy_mode: ipvs</code> inventory value is not evidence that kube-proxy is currently running.
 
-**Important rebuild warning:** some older manifests still contain Calico-era pod CIDR allow-lists. The Patroni configuration, for example, includes PostgreSQL host rules for <code>10.233.64.0/18</code>. Reconcile those rules with the active Cilium pod CIDR when rebuilding or maintaining the current cluster.
+**Important rebuild warning:** some older database manifests still contain Calico-era pod CIDR allow-lists. The Patroni configuration, for example, includes PostgreSQL host rules for <code>10.233.64.0/18</code>. Reconcile those rules with the new Cilium pool (<code>10.234.0.0/16</code>) before restoring Patroni or deploying from those manifests.
 
 ### 4.4 Hubble
 

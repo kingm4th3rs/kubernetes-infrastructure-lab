@@ -22,6 +22,11 @@ echo "========== CILIUM OPERATOR =========="
 kubectl get deployment cilium-operator -n kube-system
 
 echo
+echo "========== METRICS SERVER =========="
+kubectl rollout status deployment/metrics-server -n kube-system --timeout=120s
+kubectl top nodes
+
+echo
 echo "========== KUBE-PROXY ABSENCE =========="
 if kubectl get daemonset kube-proxy -n kube-system >/dev/null 2>&1; then
     echo "ERROR: kube-proxy DaemonSet exists, but the rebuild profile uses Cilium kube-proxy replacement." >&2

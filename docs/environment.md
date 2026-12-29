@@ -1,6 +1,6 @@
 # Lab Environment
 
-This document records how the lab machines were provisioned and what was running in the Kubernetes cluster in the snapshot captured on 22 December 2026. It is historical runtime evidence, not the new desired-state rebuild profile. Start a fresh Ryoku/Arch + Cilium-first rebuild with [REBUILD.md](../REBUILD.md) and the [version matrix](rebuild/version-matrix.md).
+This document records how the lab machines were provisioned and what was running in the Kubernetes cluster in the snapshot captured on 22 December 2026. It is historical runtime evidence, not the new desired-state rebuild profile. Start the Omarchy-first, Cilium-first rebuild with [REBUILD.md](../REBUILD.md) and the [version matrix](rebuild/version-matrix.md). The 22 December runtime details remain historical evidence, not a snapshot of the Omarchy target host.
 
 ## 1. Host and virtualization
 
@@ -26,7 +26,7 @@ The VM build used one common Ubuntu base image for the workers, but the initial 
 
 This section records the previous build only: a manually bootstrapped control-plane machine and two cloud-image workers. The seed ISOs supplied per-instance cloud-init metadata and user-data for those workers.
 
-> **New rebuild requirement:** do not repeat that mixed provisioning model. The Ryoku rebuild creates **all three** VMs from one verified Ubuntu Noble cloud image. Each VM gets its own root-disk overlay, hostname, instance ID, and NoCloud seed ISO. Cloud-init performs first-boot guest configuration on the control plane as well as both workers. See [the current VM and Kubespray rebuild guide](rebuild/vms-and-kubespray.md).
+> **New rebuild requirement:** do not repeat that mixed provisioning model. The Omarchy rebuild creates **all three** VMs from one SHA-256-pinned Ubuntu Noble cloud image. Each VM gets its own root-disk overlay, hostname, instance ID, and NoCloud seed ISO. Cloud-init performs first-boot guest configuration on the control plane as well as both workers. See [the current VM and Kubespray rebuild guide](rebuild/vms-and-kubespray.md).
 
 The historical sequence is documented step by step in [Virtualization and node bootstrap](virtualization-and-node-bootstrap.md).
 

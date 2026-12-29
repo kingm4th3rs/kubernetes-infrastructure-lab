@@ -129,7 +129,7 @@ It enables the modular QEMU, network, and storage driver services at boot as wel
 
 ### Omarchy firewall
 
-Omarchy enables UFW by default. The bootstrap adds narrow rules when UFW is active: DHCP and DNS requests are allowed only on `virbr0`, and forwarding is allowed from the lab's `192.168.122.0/24` guest subnet. It does not disable UFW or open SSH to the LAN.
+Omarchy enables UFW by default. The bootstrap adds narrow rules when UFW is active: DHCP and DNS requests are allowed only on `virbr0`, forwarding is allowed from the lab's `192.168.122.0/24` guest subnet, and Cilium's VXLAN UDP/8473 is explicitly allowed only between addresses in that subnet over `virbr0`. It does not disable UFW or open SSH to the LAN.
 
 After the network is prepared, inspect:
 

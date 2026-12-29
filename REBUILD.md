@@ -44,7 +44,7 @@ The current inventory snapshot recorded `/mnt/k8s-lab` on `/dev/nvme0n1p5`, form
 
 ## Phase 1 — Install Ryoku without losing the lab data
 
-Read [Ryoku host preparation](docs/rebuild/ryoku-host.md) first.
+Read [Ryoku host preparation](docs/rebuild/host-ryoku.md) first.
 
 Install the Arch edition of Ryoku, preserving or restoring the dedicated lab filesystem. Do not format the partition that contains `/mnt/k8s-lab`. After first boot, mount it by UUID and verify:
 

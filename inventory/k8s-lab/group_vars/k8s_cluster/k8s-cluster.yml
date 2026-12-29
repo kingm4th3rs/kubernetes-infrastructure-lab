@@ -23,7 +23,9 @@ local_release_dir: "/tmp/releases"
 retry_stagger: 5
 
 # This is the user that owns the cluster installation.
-# Note: cilium needs to set kube_owner to root https://kubespray.io/#/docs/CNI/cilium?id=unprivileged-agent-configuration
+# Kubespray v2.32.0 Cilium unprivileged-agent requirement: keep kube-owned Kubernetes files owned by root.
+# This is NOT the SSH login account; Ansible still connects as ubuntu and escalates with become.
+# Reference: https://github.com/kubernetes-sigs/kubespray/blob/v2.32.0/docs/CNI/cilium.md
 kube_owner: root
 
 # This is the group that the cert creation scripts chgrp the

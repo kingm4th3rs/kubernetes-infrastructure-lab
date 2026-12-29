@@ -28,7 +28,7 @@ kubectl rollout status deployment/hubble-ui -n kube-system --timeout=180s
 
 echo
 echo "========== CROSS-NODE CILIUM CONNECTIVITY =========="
-"$(dirname "${BASH_SOURCE[0]}")/test-cilium-connectivity.sh"
+bash "$(dirname "${BASH_SOURCE[0]}")/test-cilium-connectivity.sh"
 
 echo
 echo "========== METRICS SERVER =========="

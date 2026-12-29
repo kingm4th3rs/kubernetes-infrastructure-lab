@@ -92,6 +92,8 @@ The script installs the host-side virtualization and automation packages:
 - `dnsmasq`, `iptables-nft`, and `bridge-utils` for the libvirt NAT network
 - `swtpm` and `cloud-utils` for virtual TPM support and cloud-init seed ISO creation
 - `openssh`, `git`, and `uv` for host-side access and automation
+- `kubectl` and `helm` for Kubernetes inspection and Helm releases
+- `podman` for building the Patroni image and other local OCI images without a Docker daemon
 
 It enables the modular QEMU, network, and storage driver services at boot as well as their sockets, checks KVM, ensures the default NAT network uses the expected `192.168.122.1` gateway, and creates/verifies the `k8s-lab` directory pool at `/mnt/k8s-lab/images`. Enabling the driver services is deliberate: libvirt recommends starting these services at boot when persistent domains, networks, and pools use autostart. It does not format partitions or create, delete, or modify VM disks.
 
@@ -149,6 +151,9 @@ systemctl is-active virtqemud.service
 systemctl is-active virtnetworkd.service
 virsh -c qemu:///system net-info default
 virsh -c qemu:///system pool-info k8s-lab
+kubectl version --client
+helm version
+podman version
 findmnt /mnt/k8s-lab
 ```
 

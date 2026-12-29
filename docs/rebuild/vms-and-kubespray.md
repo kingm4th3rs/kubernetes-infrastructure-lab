@@ -26,6 +26,34 @@ The base image and its checksum should be fetched from Canonical's official Ubun
 
 Keep the VM operating-system disks separate from worker data disks. The data disks used for LINSTOR must be deliberately initialized or restored; do not treat an old LINSTOR/DRBD disk as a blank volume.
 
+### Create the new VMs
+
+After the host preparation script has configured the `k8s-lab` libvirt pool and the default NAT network is active, create the fresh guests from the repository:
+
+```bash
+cd /mnt/k8s-lab/kubernetes-infrastructure-lab
+
+# The default is ~/.ssh/id_ed25519.pub; set this if your public key is elsewhere.
+SSH_PUBLIC_KEY_FILE="$HOME/.ssh/id_ed25519.pub" \
+  bash scripts/rebuild/create-vms.sh
+```
+
+The script:
+
+- Downloads the current Ubuntu Noble cloud image and verifies it against Canonical's published `SHA256SUMS`.
+- Saves the image checksum and source URL beside the base image.
+- Creates three independent 40 GiB QCOW2 root overlays backed by the shared base image.
+- Generates unique cloud-init metadata and seed ISOs for the `ubuntu` account.
+- Adds DHCP reservations for the three known node IPs and fixed MAC addresses.
+- Attaches one blank 20 GiB data disk to each worker as `/dev/vdb`.
+- Creates UEFI guests with 2 vCPU and 4 GiB RAM, then enables VM autostart.
+
+It refuses to overwrite existing VM domains or destination disks. If it stops part-way through, inspect the created files and libvirt domains before rerunning; it does not automatically delete partial state.
+
+The cloud-init configuration disables password SSH and installs the public key you selected. It grants the lab's `ubuntu` account passwordless sudo for Ansible automation. Treat these guests as a private lab network and do not expose SSH to untrusted networks.
+
+The worker `/dev/vdb` disks are blank and unformatted. The VM script does not run `wipefs`, `pvcreate`, `vgcreate`, or `mkfs`. Initialise those devices only in the storage phase after confirming that they are the new disks and deciding whether to restore or discard previous data.
+
 ## 3. Kubespray control environment on Arch
 
 Kubespray v2.32.0 requires Ansible 12 / ansible-core 2.19.x. Create a dedicated environment with Python 3.12 using `uv`:

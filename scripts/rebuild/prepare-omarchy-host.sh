@@ -43,6 +43,9 @@ packages=(
     openssh
     git
     uv
+    kubectl
+    helm
+    podman
 )
 sudo pacman -S --needed "${packages[@]}"
 

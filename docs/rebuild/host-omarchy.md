@@ -24,6 +24,36 @@ Back up the complete `/mnt/k8s-lab` filesystem and verify that the backup is rea
 
 Do not proceed to disk selection until the external backup is verified. Do not infer the partition to preserve from the old `/dev/nvme0n1p5` name.
 
+## 1.1 Shut down and verify the existing lab before backup
+
+Stop new WorkSync requests and let stateful workloads settle. Then shut down the Kubernetes guests cleanly. Workers are stopped first and the control-plane/etcd VM last:
+
+```bash
+for vm in k8s-worker-01 k8s-worker-02 k8s-cp-01; do
+  sudo virsh -c qemu:///system shutdown "$vm"
+done
+
+for vm in k8s-cp-01 k8s-worker-01 k8s-worker-02; do
+  echo "========== $vm =========="
+  sudo virsh -c qemu:///system domstate "$vm"
+done
+```
+
+All three domains must report `shut off`. The backup script refuses to copy running VMs.
+
+Mount a separate external disk using ext4, XFS, or Btrfs. Do not use another partition on the same NVMe device. Then run the repository backup gate:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y rsync
+
+cd /mnt/k8s-lab/kubernetes-infrastructure-lab
+BACKUP_ROOT="/media/$USER/EXTERNAL_BACKUP" \
+  bash scripts/rebuild/backup-before-omarchy.sh
+```
+
+Replace `/media/$USER/EXTERNAL_BACKUP` with the external disk's actual mountpoint. The script verifies that the destination has a separate physical-device ancestor, checks free space, confirms all VM disk sources and QCOW2 backing-chain files are inside `/mnt/k8s-lab`, exports libvirt XML, copies the complete lab filesystem with ownership/ACL/xattr/sparse-file preservation, and performs a checksum comparison. Do not install Omarchy unless the script prints `PASS` and you have independently inspected the backup directory on the external disk.
+
 ## 2. Install Omarchy
 
 Use the official [Omarchy download page](https://omarchy.org/) and the [Getting Started manual](https://omarchy.org/manual/getting-started/). This Intel x86-64 host needs the x86 ISO, not the ARM or Snapdragon image.

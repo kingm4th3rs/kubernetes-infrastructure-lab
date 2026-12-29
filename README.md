@@ -128,6 +128,7 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 | <code>docs/documentation-completeness.md</code> | Documentation coverage, evidence labels, historical gaps and recovery test register |
 | <code>inventory/k8s-lab/</code> | Kubespray Ansible inventory and group variables |
 | <code>scripts/rebuild/prepare-ryoku-host.sh</code> | Arch/Ryoku KVM/libvirt host preparation with filesystem and pool safety checks |
+| <code>scripts/rebuild/create-vms.sh</code> | Create fresh Ubuntu cloud-init VMs and blank worker data disks without formatting them |
 | <code>scripts/validate-infrastructure-config.sh</code> | Validate Kubespray inventory values and playbook syntax |
 | <code>scripts/deploy-cluster.sh</code> | Version-pinned Kubespray Cilium-first cluster deployment helper |
 | <code>scripts/verify-cluster.sh</code> | Cluster verification helper |

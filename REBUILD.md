@@ -142,6 +142,11 @@ bash scripts/validate-infrastructure-config.sh \
   /mnt/k8s-lab/automation/kubespray-venv
 
 bash scripts/deploy-cluster.sh
+
+# Kubespray copies the cluster admin kubeconfig into the inventory artifacts directory.
+export KUBECONFIG="$PWD/inventory/k8s-lab/artifacts/admin.conf"
+kubectl get nodes -o wide
+
 bash scripts/verify-cluster.sh
 ```
 

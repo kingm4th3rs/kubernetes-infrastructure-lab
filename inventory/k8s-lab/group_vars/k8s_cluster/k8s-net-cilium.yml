@@ -24,9 +24,9 @@ cilium_dns_proxy_enable_transparent_mode: false
 # Observability used by the lab. Hubble metrics remain off by default to limit
 # background overhead during application benchmarking.
 cilium_enable_hubble: true
-cilium_hubble_install: true
-cilium_hubble_tls_generate: true
-cilium_enable_hubble_metrics: false
+cilium_enable_hubble_ui: true
+# An empty list disables Hubble metrics; use cilium_hubble_metrics to opt in.
+cilium_hubble_metrics: []
 
 # Features intentionally not used in this single-network learning lab.
 cilium_l2announcements: false

@@ -98,8 +98,8 @@ The checked-in inventory is the source of truth for the new Kubernetes profile:
 - Cilium kube-proxy replacement
 - kube-proxy not deployed
 - NodeLocalDNS retained, with Cilium transparent DNS proxy disabled
-- Hubble, Relay, and UI enabled
-- Cilium Hubble metrics disabled by default to reduce benchmark noise
+- Hubble, Relay, and UI enabled through the current Kubespray Hubble settings
+- Cilium Hubble metrics disabled with an empty `cilium_hubble_metrics` list to reduce benchmark noise
 
 This is a **fresh Cilium installation**. Do not install Calico and then repeat the old in-place Calico-to-Cilium migration. The Calico files and documentation remain for experiment history only.
 

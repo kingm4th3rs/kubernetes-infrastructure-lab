@@ -67,10 +67,9 @@ If the separate lab partition was not preserved, restore it from the verified ex
 Omarchy is Arch-based, but it manages its release and package updates through its own workflow. Use the supported Omarchy update command/menu rather than treating this like a generic Arch installation:
 
 ```bash
-omarchy channel current
 omarchy update
-omarchy version
 uname -a
+mkdir -p /mnt/k8s-lab/backups
 pacman -Qqe > /mnt/k8s-lab/backups/omarchy-explicit-packages.txt
 ```
 

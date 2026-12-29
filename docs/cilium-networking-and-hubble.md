@@ -2,7 +2,7 @@
 
 This guide documents the lab's transition from Calico to Cilium, the current Cilium networking design, the role of eBPF, VXLAN, cluster-pool IPAM, kube-proxy replacement, Hubble observability, and the way Cilium was handled during the application benchmark campaign.
 
-> **State snapshot: 22 December 2026.** The live Cilium release reported by Helm was chart/app version 1.20.2. The cluster uses VXLAN tunnelling, cluster-pool IPAM with a `10.234.0.0/16` pool and `/24` per-node allocations, and kube-proxy replacement. Cilium is the active CNI. Calico was the original CNI and is described here as migration history.
+> **Historical runtime snapshot: 22 December 2026.** The live Cilium release reported by Helm was chart/app version 1.20.2. The previous cluster used VXLAN tunnelling, cluster-pool IPAM with a `10.234.0.0/16` pool and `/24` per-node allocations, and kube-proxy replacement. Calico was its original CNI. The new fresh-cluster rebuild target is Cilium 1.20.6 with Kubernetes 1.36.4; see [the rebuild version matrix](rebuild/version-matrix.md) and [REBUILD.md](../REBUILD.md).
 
 This is a record of this homelab, not a generic step-by-step recipe for migrating another production cluster. The exact temporary Helm values and Kubespray command-line arguments used during the migration were not fully preserved. Do not reproduce an in-place multi-CNI transition from this historical narrative without a migration plan and verified rollback procedure.
 
@@ -115,9 +115,9 @@ The repository contains:
 
 The Cilium group-variable file is largely the Kubespray-provided option reference with most settings commented out; the active non-comment setting in the checked-in file is `cilium_l2announcements: false`. It is not a complete declarative copy of the live Cilium Helm release.
 
-The cluster-wide Kubespray file still contains the original Calico and IPVS values. The live Cilium Helm release and the Kubernetes resources are therefore the authoritative evidence for the current network datapath, not the old Calico inventory.
+The 22 December runtime evidence came from the previous cluster's live Helm release and Kubernetes resources. The rebuild branch now contains a Cilium-first Kubespray profile in `k8s-cluster.yml`, `k8s-net-cilium.yml`, and `versions.yml`. That profile describes the new target, not a complete export of every effective Helm value from the previous runtime.
 
-**Reproducibility gap:** this repository does not currently contain a complete, sanitized Cilium Helm `values.yaml` that reproduces every effective value of the live release. Before rebuilding or changing Cilium, export and review the Helm values, remove sensitive material if any is present, and store a reviewed configuration file in version control. Do not blindly apply the old Calico inventory.
+**Runtime evidence gap:** a complete, sanitized export of every effective Helm value from the previous 1.20.2 live release was not preserved. The new rebuild uses Kubespray's declarative inventory rather than claiming to reproduce that old release byte-for-byte. For a future live Helm-managed deployment, capture and review its effective values separately; never assume that historical runtime defaults and the new Kubespray profile are identical.
 
 ## 4. Cilium IP address management: cluster-pool
 
@@ -621,4 +621,4 @@ The following Cilium documentation covers the concepts used in this lab:
 - [Cilium metrics](https://docs.cilium.io/en/stable/observability/metrics/)
 - [Kubespray repository](https://github.com/kubernetes-sigs/kubespray)
 
-The installed chart in this lab is 1.20.2. When operating it, select documentation and release notes appropriate to the installed version rather than assuming that a newer stable chart has identical defaults.
+The previous captured chart was 1.20.2. The new rebuild target pins Cilium 1.20.6. When operating either environment, select documentation and release notes appropriate to the version actually installed rather than assuming that defaults are identical.

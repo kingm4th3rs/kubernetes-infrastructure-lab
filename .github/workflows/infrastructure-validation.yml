@@ -64,8 +64,10 @@ jobs:
             scripts/test-cilium-connectivity.sh \
             scripts/verify-cluster.sh \
             scripts/validate-infrastructure-config.sh \
-            scripts/rebuild/prepare-ryoku-host.sh \
-            scripts/rebuild/create-vms.sh
+            scripts/rebuild/prepare-omarchy-host.sh \
+            scripts/rebuild/prepare-kubespray-controller.sh \
+            scripts/rebuild/create-vms.sh \
+            scripts/rebuild/wait-for-cloud-init.sh
 
       - name: Validate inventory and Kubespray playbook syntax
         run: |

@@ -61,7 +61,7 @@ Do not fill these gaps with guessed commands. New rebuilds should record the act
 
 The following require a fresh live inspection before a rebuild or major change:
 
-- The Kubespray inventory still selects Calico/IPVS, while the captured live cluster uses Cilium with kube-proxy replacement.
+- The previous runtime snapshot (22 December 2026) used Cilium 1.20.2 after an in-place migration from Calico. The rebuild branch now has a separate fresh-cluster Cilium 1.20.6 / Kubernetes 1.36.4 profile; it has not yet been deployed to replacement VMs.
 - Effective Cilium Helm values must be checked against the intended configuration before upgrades.
 - Effective Piraeus and LINSTOR Helm values/custom resources are not all represented by the checked-in values file.
 - Patroni's captured replica readiness and authentication issue must be rechecked.
@@ -114,7 +114,7 @@ A test is not complete merely because a command returned exit code zero. Record 
 6. Do not put kubeconfig files, private keys, populated Secret YAML, database dumps, backup archives or credentials in Git.
 7. Store secrets and recovery material outside the public repository, with access control and a separate recovery plan.
 8. Record the actual command and result for future infrastructure changes rather than reconstructing it later from memory.
-9. When a configuration is intentionally historical (for example, Calico in the original Kubespray inventory), label it clearly and warn before reuse.
+9. Keep historical Calico configuration isolated from the Cilium-first rebuild profile, and label each as historical or desired state.
 10. Update the README state date and this register whenever the live cluster changes materially.
 
 ## 6. Documentation index

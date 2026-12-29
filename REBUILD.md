@@ -1,20 +1,21 @@
 # Full Lab Rebuild
 
-This guide is the entry point for rebuilding the homelab on a freshly installed **Ryoku / Arch Linux host**. It separates the host OS from the Kubernetes guest OS: the host runs KVM/libvirt, while the Kubernetes nodes remain Ubuntu Server guests.
+This is the operational entry point for migrating the physical host from Ubuntu to **Omarchy** and rebuilding the Kubernetes lab. Omarchy is the hypervisor/controller host; all Kubernetes guests remain Ubuntu Server VMs.
 
-> **Destructive-operation warning:** installing Ryoku to an entire physical disk erases every partition on that disk, including the historical `/mnt/k8s-lab` ext4 partition. Back up the repository, VM disks, cloud-init files, and database/storage data to a separate physical device before changing partitions. Do not select whole-disk installation until the backup has been verified.
+> **Destructive-operation warning:** Omarchy's full-disk install erases the selected drive. The historical lab data lived on a separate ext4 partition on the same physical NVMe device. Use the installer only after a verified external backup, and do not select the lab partition for formatting. The free-space option only installs into unallocated space; it does not preserve a partition you explicitly select for formatting.
 
-> **Scope:** host preparation and Ubuntu VM creation are scripted and statically validated in CI. Kubernetes is deployed through the pinned Kubespray wrapper. Stateful data restoration and fresh LINSTOR/Patroni/Redis initialization remain separate, explicitly reviewed operations; a successful Kubernetes deployment does not prove that persistent data or application services have been restored.
+> **Current scope:** host preparation, cloud-init VM creation, Kubespray controller setup, Cilium-first deployment, and post-deployment connectivity verification are scripted. Storage initialization/restore and database restoration still require deliberate operator steps. A successful Kubernetes deployment is not proof that LINSTOR, Patroni, Redis, or WorkSync data has been restored.
 
-## Rebuild target
+## Target rebuild profile
 
 | Layer | Target |
 |---|---|
-| Host OS | Ryoku Linux, Arch edition |
+| Host OS | Omarchy x86-64, stable channel |
 | Hypervisor | KVM / QEMU |
-| VM manager | libvirt, system connection |
-| Host storage | dedicated filesystem mounted at `/mnt/k8s-lab` |
-| Guest OS | Ubuntu Server 24.04.5 LTS |
+| VM manager | libvirt system connection (`qemu:///system`) |
+| Host storage | existing dedicated filesystem mounted at `/mnt/k8s-lab` |
+| Guest OS | Ubuntu Server 24.04 Noble cloud image (digest locked in repo) |
+| Guest provisioning | cloud-init for all three VMs; one seed ISO per VM |
 | Kubernetes topology | 1 control-plane + etcd, 2 workers |
 | Kubespray | `v2.32.0` |
 | Kubernetes | `1.36.4` |
@@ -22,60 +23,80 @@ This guide is the entry point for rebuilding the homelab on a freshly installed 
 | CNI | Cilium `1.20.6` |
 | Cilium routing | VXLAN |
 | Cilium IPAM | cluster-pool, `10.234.0.0/16`, `/24` per node |
-| Service datapath | Cilium kube-proxy replacement |
+| Service datapath | Cilium kube-proxy replacement; kube-proxy removed |
 | Observability | Hubble, Relay, UI, and Metrics Server; Hubble metrics off by default |
 | Storage | Piraeus Operator / LINSTOR / DRBD |
 | PostgreSQL and cache | Patroni PostgreSQL / Redis Sentinel |
 | Application | WorkSync Helm chart |
 
-The version constraints are explained in [the rebuild version matrix](docs/rebuild/version-matrix.md).
+The compatibility decisions and source references are in [the rebuild version matrix](docs/rebuild/version-matrix.md).
 
-## Phase 0 — Protect and verify the existing lab
+## Phase 0 — Back up and verify before changing the host
 
-Before installing Ryoku:
+Before installing Omarchy:
 
-1. Push all intended Git changes to GitHub.
-2. Copy `/mnt/k8s-lab` to an external disk or another independent storage target.
-3. Include the VM images, all backing images, cloud-init files, libvirt XML/network definitions, Kubespray inventory and virtual environment lock information.
-4. Preserve the LINSTOR/DRBD worker disks and the PostgreSQL/Redis backup material separately from the VM operating-system disks.
-5. Verify that the external copy is readable and that the backup includes every QCOW2 backing file required by the overlays.
+1. Push the intended repository changes to GitHub and ensure the rebuild branch is available.
+2. Record the current disk and partition layout. Historical notes mention `/dev/nvme0n1p5`, but never assume that device name is still correct.
+3. Copy the entire `/mnt/k8s-lab` filesystem to an external disk or another independent storage target.
+4. Include all QCOW2 VM disks and their backing images, cloud-init user-data/meta-data/seed ISOs, libvirt domain XML, network/pool XML, Kubespray checkout, virtual environment/dependency lock, inventory, and scripts.
+5. Preserve LINSTOR/DRBD worker disks and PostgreSQL/Redis backup material separately from the VM operating-system disks.
+6. Verify the external copy is readable and that every QCOW2 backing-chain file is present.
 
-The current inventory snapshot recorded `/mnt/k8s-lab` on `/dev/nvme0n1p5`, formatted as ext4. Treat that as historical information, not a substitute for checking the live partition table immediately before installation.
+Use the preflight commands in [Omarchy host preparation](docs/rebuild/host-omarchy.md). Do not start the installer until the backup has been checked.
 
-## Phase 1 — Install Ryoku without losing the lab data
+## Phase 1 — Install Omarchy and restore the lab filesystem
 
-Read [Ryoku host preparation](docs/rebuild/host-ryoku.md) first.
+Read [Omarchy Host Preparation](docs/rebuild/host-omarchy.md) first.
 
-Install the Arch edition of Ryoku, preserving or restoring the dedicated lab filesystem. Do not format the partition that contains `/mnt/k8s-lab`. After first boot, mount it by UUID and verify:
+Use the official Omarchy x86-64 ISO. The installer always encrypts the selected installation using LUKS. Full-disk install erases the selected disk; the free-space installation option uses unallocated space. Review the live partition list carefully and preserve the existing `/mnt/k8s-lab` partition. Save the LUKS passphrase securely.
+
+After installation, mount the lab filesystem by its verified UUID at `/mnt/k8s-lab` and confirm:
 
 ```bash
 findmnt /mnt/k8s-lab
 df -hT /mnt/k8s-lab
 ls -la /mnt/k8s-lab
+test -d /mnt/k8s-lab/kubernetes-infrastructure-lab
+test -d /mnt/k8s-lab/backups
 ```
 
-Only proceed when the expected repository, backup, image, and automation directories are present.
+Do not rely on the old device name or create a replacement empty directory if the filesystem is not mounted.
 
-## Phase 2 — Prepare KVM and libvirt on Ryoku
+## Phase 2 — Prepare Omarchy for KVM/libvirt
 
-Run the host preparation script after the lab filesystem is mounted:
+Update Omarchy using its supported workflow:
+
+```bash
+omarchy update
+```
+
+Then prepare the host:
 
 ```bash
 cd /mnt/k8s-lab/kubernetes-infrastructure-lab
-bash scripts/rebuild/prepare-ryoku-host.sh
+bash scripts/rebuild/prepare-omarchy-host.sh
 ```
 
-The script prepares the host only. It does not create virtual machines; that is a separate operation in Phase 3.
+The script installs the Arch virtualization packages, enables modular libvirt sockets, verifies KVM, checks the default NAT network, adds narrow UFW rules for guest DHCP/DNS/forwarding when UFW is active, and creates or verifies the `k8s-lab` directory pool. It does not partition, format, create, delete, or modify VM disks.
 
-The script installs the Arch virtualization packages, enables modular libvirt sockets, checks the default NAT network, and creates or verifies the `k8s-lab` directory pool. It does not create or delete VM disks.
+Log out and back in after it adds your account to the `libvirt` and `kvm` groups. Because Omarchy encrypts its host installation, unlock the host before expecting libvirt and its autostart VMs to become available.
 
-Log out and back in after it adds the account to the `libvirt` and `kvm` groups.
+## Phase 3 — Prepare the pinned Kubespray controller
 
-## Phase 3 — Recreate the Ubuntu virtual machines
+Run the repository helper:
+
+```bash
+cd /mnt/k8s-lab/kubernetes-infrastructure-lab
+bash scripts/rebuild/prepare-kubespray-controller.sh
+```
+
+It checks out Kubespray `v2.32.0`, installs Python 3.12 with `uv`, and creates a dedicated virtual environment. On first run it resolves the Kubespray dependencies into a hash-checked lock file under `/mnt/k8s-lab/automation`; later runs synchronize the environment from that lock. Back up the lock with the automation directory.
+
+Do not install Kubespray Ansible dependencies into Omarchy's system Python.
+
+## Phase 4 — Create all Ubuntu VMs with cloud-init
 
 Follow [VM and Kubespray preparation](docs/rebuild/vms-and-kubespray.md).
-
-The intended addresses remain:
 
 | VM | Role | Address | vCPU | RAM |
 |---|---|---:|---:|---:|
@@ -83,29 +104,49 @@ The intended addresses remain:
 | `k8s-worker-01` | Worker | `192.168.122.21` | 2 | 4 GiB |
 | `k8s-worker-02` | Worker | `192.168.122.22` | 2 | 4 GiB |
 
-For the new rebuild, use a common Ubuntu Noble cloud image and distinct cloud-init identities for all three VMs. The earlier manually installed control-plane VM and cloud-init workers are historical provisioning details; using one image and cloud-init for all nodes makes the new run repeatable.
+The new build uses the same SHA-256-pinned Ubuntu Noble cloud image for every VM. Each VM receives an independent QCOW2 root overlay, hostname, cloud-init instance ID, and seed ISO. The control plane is no longer installed interactively: all three guest OS instances are bootstrapped by cloud-init.
 
-Do not reuse an old worker disk containing LINSTOR/DRBD metadata as an empty disk. Decide whether to restore the existing storage data or initialize a genuinely fresh storage pool.
-
-## Phase 4 — Deploy Kubernetes with Cilium from the first install
-
-The checked-in inventory is the source of truth for the new Kubernetes profile:
-
-- `kube_network_plugin: cilium`
-- Cilium VXLAN tunnel mode
-- Cilium cluster-pool IPAM
-- Pod pool `10.234.0.0/16`, per-node prefix `/24`
-- Cilium kube-proxy replacement
-- kube-proxy not deployed
-- NodeLocalDNS retained, with Cilium transparent DNS proxy disabled
-- Hubble, Relay, and UI enabled through the current Kubespray Hubble settings
-- Cilium Hubble metrics disabled with an empty `cilium_hubble_metrics` list to reduce benchmark noise
-
-This is a **fresh Cilium installation**. Do not install Calico and then repeat the old in-place Calico-to-Cilium migration. The Calico files and documentation remain for experiment history only.
-
-Validate the inventory and the Kubespray playbook before deployment:
+Create the VMs:
 
 ```bash
+cd /mnt/k8s-lab/kubernetes-infrastructure-lab
+SSH_PUBLIC_KEY_FILE="$HOME/.ssh/id_ed25519.pub" bash scripts/rebuild/create-vms.sh
+```
+
+Wait until cloud-init completes on all nodes:
+
+```bash
+bash scripts/rebuild/wait-for-cloud-init.sh
+```
+
+Then validate Ansible reachability:
+
+```bash
+source /mnt/k8s-lab/automation/kubespray-venv/bin/activate
+ansible -i inventory/k8s-lab/inventory.ini all -m ping
+```
+
+The VM script refuses existing VM domains or destination files. If it fails part-way through, inspect the resulting files and libvirt state before taking any manual recovery action; do not blindly rerun it.
+
+The workers get two blank data disks to preserve the expected Linux device ordering: an unused 30 GiB `/dev/vdb` and a 20 GiB `/dev/vdc` reserved as the LINSTOR candidate. Neither is partitioned, wiped, or initialized by the script.
+
+## Phase 5 — Deploy a fresh Kubernetes cluster with Cilium
+
+The active inventory is the source of truth for the new cluster:
+
+- `kube_network_plugin: cilium`
+- Cilium VXLAN tunnel mode and cluster-pool IPAM
+- Pod pool `10.234.0.0/16`, with `/24` per node
+- Cilium kube-proxy replacement; kube-proxy is not deployed
+- NodeLocalDNS enabled; Cilium transparent DNS proxy disabled
+- Hubble, Relay, and UI enabled through current Kubespray values
+- Hubble metrics disabled by default to reduce benchmark overhead
+- `kube_owner: root` for Kubespray's Cilium unprivileged-agent requirement; Ansible still logs in as `ubuntu`
+
+Validate and deploy:
+
+```bash
+cd /mnt/k8s-lab/kubernetes-infrastructure-lab
 bash scripts/validate-infrastructure-config.sh \
   /mnt/k8s-lab/automation/kubespray \
   /mnt/k8s-lab/automation/kubespray-venv
@@ -114,29 +155,35 @@ bash scripts/deploy-cluster.sh
 bash scripts/verify-cluster.sh
 ```
 
-The deployment wrapper refuses to run with an untagged or different Kubespray checkout. If the Ubuntu guest user needs a sudo password, run:
+If Ansible privilege escalation requires an interactive password, use:
 
 ```bash
 ASK_BECOME_PASS=1 bash scripts/deploy-cluster.sh
 ```
 
-## Phase 5 — Restore or initialize storage and databases
+The deployment is a fresh Cilium-first installation. Do not install Calico and repeat the previous in-place Calico-to-Cilium migration.
 
-Follow the existing [persistent storage guide](docs/persistent-storage-piraeus-linstor-drbd.md), then the [Patroni and Redis Sentinel guide](docs/database-ha-patroni-redis-sentinel.md).
+The verification script includes a cross-node Cilium test: it places the test server and client on different workers and checks direct Pod-IP traffic, ClusterIP, and DNS. This matters because healthy Cilium agent Pods alone do not prove that cross-node VXLAN traffic works.
 
-This phase requires an explicit choice:
+## Phase 6 — Initialize or restore persistent storage
 
-- **Restore:** restore the required LINSTOR controller metadata, DRBD resources, PostgreSQL state, and Redis configuration from verified backups. Avoid creating new PVs over disks containing existing DRBD metadata.
-- **Fresh lab:** initialize the data disks and database services from scratch. Only do this after deciding that old data can be discarded.
+Read [Storage, databases, and application rebuild](docs/rebuild/storage-and-applications.md) and the [LINSTOR storage guide](docs/persistent-storage-piraeus-linstor-drbd.md).
 
-A Running Patroni Pod or Redis Pod is not sufficient proof of database replication or service readiness. Verify leader/replica state, replication, Sentinel discovery, PVC/PV bindings, and application-level connectivity.
+The newly created worker disks are blank. Decide whether to initialize a fresh lab or manually restore from a verified backup:
 
-## Phase 6 — Deploy WorkSync and run the benchmark
+- **Fresh lab:** initialize only the new `/dev/vdc` devices after verifying the serials and blank signatures. Create the `linstor_vg/thinpool` layout required by the committed Piraeus values. Keep `/dev/vdb` unused unless a future storage decision requires it.
+- **Restore:** the VM provisioner does not automatically restore old LVM/DRBD disks or LINSTOR controller metadata. Restore only from verified images and follow the storage/DRBD recovery plan; never run `pvcreate`, `vgcreate`, `wipefs`, or `mkfs` on disks containing old metadata.
 
-Use the application [Quick Start](QUICKSTART.md) after PostgreSQL and Redis are ready. The app smoke workflow in GitHub Actions tests the application deployment against disposable PostgreSQL; it does not test LINSTOR, Patroni, Redis Sentinel, Cilium on the host, or the physical VM environment.
+The prior Patroni state had a replica authentication/readiness issue. After any fresh database initialization, verify leader/replica state and local replication authentication before deploying WorkSync.
 
-Run the benchmark only after checking the cluster's resource pressure, node placement, cache configuration, Cilium health, and database replication. Store the new benchmark results separately from the historical Calico/Cilium campaign.
+## Phase 7 — Deploy WorkSync and run benchmarks
+
+Use the application [Quick Start](QUICKSTART.md) only after PostgreSQL and Redis are ready. It handles application image build/publish, secrets supplied by the operator, database setup, migrations, Helm install, and application verification.
+
+The GitHub Actions Kind smoke test uses disposable PostgreSQL. It does not validate Omarchy, physical KVM/libvirt, the three VMs, Cilium VXLAN, LINSTOR/DRBD, Patroni, or Redis Sentinel on the rebuilt host.
+
+Record the Omarchy version and kernel, VM hardware, Kubespray/Kubernetes/containerd/Cilium versions, storage and database releases, node placement, and benchmark conditions. Keep new results separate from the historical Calico/Cilium campaign.
 
 ## Historical records
 
-The original Ubuntu-host preparation, VM provisioning, Calico installation, and subsequent Cilium migration are retained in the existing documentation as a record of what was done previously. They are not the new rebuild instructions. Start with the documents under `docs/rebuild/` for a clean rebuild.
+The original Ubuntu host setup, manually installed control-plane OS, cloud-init worker creation, initial Calico deployment, and later Cilium migration remain documented as historical evidence. The new rebuild uses Omarchy on the host, cloud-init for all Ubuntu guests, and Cilium from the first Kubespray deployment.

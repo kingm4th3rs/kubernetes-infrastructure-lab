@@ -23,7 +23,7 @@ This guide is the entry point for rebuilding the homelab on a freshly installed 
 | Cilium routing | VXLAN |
 | Cilium IPAM | cluster-pool, `10.234.0.0/16`, `/24` per node |
 | Service datapath | Cilium kube-proxy replacement |
-| Observability | Hubble, Relay, and UI; Hubble metrics off by default |
+| Observability | Hubble, Relay, UI, and Metrics Server; Hubble metrics off by default |
 | Storage | Piraeus Operator / LINSTOR / DRBD |
 | PostgreSQL and cache | Patroni PostgreSQL / Redis Sentinel |
 | Application | WorkSync Helm chart |

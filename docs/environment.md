@@ -24,9 +24,11 @@ The VM build used one common Ubuntu base image for the workers, but the initial 
 1. The control-plane VM OS was installed manually from the Ubuntu Server 24.04.5 live-server ISO.
 2. Worker VMs were created as QCOW2 overlays backed by the same Ubuntu Noble cloud image and initialized with a separate cloud-init seed ISO for each worker.
 
-This provides a manually bootstrapped control-plane machine and repeatable worker creation. The seed ISO supplies per-instance cloud-init metadata and user-data so the common base image becomes two distinct worker VMs.
+This section records the previous build only: a manually bootstrapped control-plane machine and two cloud-image workers. The seed ISOs supplied per-instance cloud-init metadata and user-data for those workers.
 
-The non-sensitive build sequence is documented step by step in [Virtualization and node bootstrap](virtualization-and-node-bootstrap.md).
+> **New rebuild requirement:** do not repeat that mixed provisioning model. The Ryoku rebuild creates **all three** VMs from one verified Ubuntu Noble cloud image. Each VM gets its own root-disk overlay, hostname, instance ID, and NoCloud seed ISO. Cloud-init performs first-boot guest configuration on the control plane as well as both workers. See [the current VM and Kubespray rebuild guide](rebuild/vms-and-kubespray.md).
+
+The historical sequence is documented step by step in [Virtualization and node bootstrap](virtualization-and-node-bootstrap.md).
 
 ### 1.2 IP allocation convention
 

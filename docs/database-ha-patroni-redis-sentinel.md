@@ -533,7 +533,7 @@ Review output before sharing it. Redact any credentials, tokens, or other sensit
 3. **Asynchronous replication by default.** The checked-in configuration does not explicitly enable synchronous replication. Recent acknowledged transactions may not have reached the standby before a primary failure.
 4. **No automatic pg_rewind in this config.** <code>use_pg_rewind</code> is false. A former primary may need reinitialization before it can rejoin.
 5. **Replica readiness issue was observed.** The 22 December snapshot showed a Patroni replica at 0/1 Ready and previous local replication authentication errors.
-6. **Old Calico CIDR remains in pg_hba rules.** The current Cilium pod CIDR is different. Validate the live access rules and generated PostgreSQL configuration.
+6. **Verify generated `pg_hba.conf`.** The fresh-build manifests now use the Cilium Pod CIDR and explicit loopback replication authorization, but inspect the generated file and test replica authentication after initialization.
 7. **Redis chart/runtime mismatch.** The checked-in replica count parameter and the captured count of Redis Pods do not line up without further inspection of the live Helm release.
 8. **Sentinel quorum does not equal majority.** Quorum detects the failure condition; a majority of Sentinel processes must also authorize failover.
 9. **Redis cache is not the source of truth.** Eviction, cache loss, or Redis failover must not be treated as loss of authoritative WorkSync database records.

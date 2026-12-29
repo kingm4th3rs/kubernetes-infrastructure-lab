@@ -22,6 +22,15 @@ echo "========== CILIUM OPERATOR =========="
 kubectl get deployment cilium-operator -n kube-system
 
 echo
+echo "========== HUBBLE RELAY AND UI READINESS =========="
+kubectl rollout status deployment/hubble-relay -n kube-system --timeout=180s
+kubectl rollout status deployment/hubble-ui -n kube-system --timeout=180s
+
+echo
+echo "========== CROSS-NODE CILIUM CONNECTIVITY =========="
+"$(dirname "${BASH_SOURCE[0]}")/test-cilium-connectivity.sh"
+
+echo
 echo "========== METRICS SERVER =========="
 kubectl rollout status deployment/metrics-server -n kube-system --timeout=120s
 kubectl top nodes

@@ -106,7 +106,6 @@ sudo podman build --platform linux/amd64 \
   -t "${REGISTRY}/employee-go-frontend:1.0.1" \
   projects/employee-management-benchmark/frontend
 sudo podman push "${REGISTRY}/employee-go-frontend:1.0.1"
-sudo podman push "${REGISTRY}/employee-django-frontend:1.0.1"
 ~~~
 
 The two frontend images use the same source and build configuration; separate image names are used because the chart deploys two independent frontend entry points.

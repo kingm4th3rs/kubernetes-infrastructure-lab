@@ -88,6 +88,46 @@ print("PASS: all three inventory hosts match the pinned rebuild profile")
 PY
 
 echo
+echo "========== CILIUM INVENTORY HYGIENE =========="
+for file in \
+    k8s-net-calico.yml \
+    k8s-net-custom-cni.yml \
+    k8s-net-flannel.yml \
+    k8s-net-kube-ovn.yml \
+    k8s-net-kube-router.yml \
+    k8s-net-macvlan.yml; do
+    if [[ -e "$PROJECT_DIR/inventory/k8s-lab/group_vars/k8s_cluster/$file" ]]; then
+        echo "ERROR: alternative CNI file must not be loaded from active group_vars: $file" >&2
+        exit 1
+    fi
+done
+[[ -f "$PROJECT_DIR/inventory/k8s-lab/group_vars/k8s_cluster/k8s-net-cilium.yml" ]] || {
+    echo "ERROR: active Cilium inventory file is missing." >&2
+    exit 1
+}
+echo "PASS: only the Cilium-specific network profile is kept in the active inventory"
+
+echo
+echo "========== PATRONI CILIUM NETWORK RULES =========="
+for file in \
+    "$PROJECT_DIR/manifests/databases/patroni/config.yaml" \
+    "$PROJECT_DIR/manifests/databases/patroni/configmap.yaml"; do
+    grep -Fq '10.234.0.0/16' "$file" || {
+        echo "ERROR: Cilium Pod CIDR rule missing from $file" >&2
+        exit 1
+    }
+    grep -Fq 'host replication replicator 127.0.0.1/32 scram-sha-256' "$file" || {
+        echo "ERROR: loopback replication rule missing from $file" >&2
+        exit 1
+    }
+    if grep -Fq '10.233.64.0/18' "$file"; then
+        echo "ERROR: historical Calico Pod CIDR remains in $file" >&2
+        exit 1
+    fi
+done
+echo "PASS: Patroni fresh-build pg_hba rules match Cilium and include loopback replication"
+
+echo
 echo "========== KUBESPRAY PLAYBOOK SYNTAX =========="
 "$ANSIBLE_PLAYBOOK" -i "$INVENTORY" cluster.yml --syntax-check
 

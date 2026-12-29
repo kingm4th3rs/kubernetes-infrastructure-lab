@@ -34,8 +34,8 @@ The inventory enables:
 - Cluster-pool IPAM with `10.234.0.0/16`.
 - `/24` per-node Pod CIDR allocations.
 - Cilium kube-proxy replacement; kube-proxy is not installed.
-- Hubble, Relay, and UI with generated TLS certificates.
-- Hubble metrics disabled by default to reduce background overhead during performance tests.
+- Hubble, Relay, and UI enabled through `cilium_enable_hubble`; the current Kubespray Cilium chart generates the Hubble/Relay TLS certificates.
+- Hubble metrics disabled with an empty `cilium_hubble_metrics` list to reduce background overhead during performance tests.
 - Metrics Server enabled for node/pod resource inspection and `kubectl top`.
 - BGP, L2 announcements, and transparent DNS proxy disabled.
 - NodeLocalDNS retained.

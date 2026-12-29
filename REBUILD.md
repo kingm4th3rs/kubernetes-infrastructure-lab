@@ -4,7 +4,7 @@ This guide is the entry point for rebuilding the homelab on a freshly installed 
 
 > **Destructive-operation warning:** installing Ryoku to an entire physical disk erases every partition on that disk, including the historical `/mnt/k8s-lab` ext4 partition. Back up the repository, VM disks, cloud-init files, and database/storage data to a separate physical device before changing partitions. Do not select whole-disk installation until the backup has been verified.
 
-> **Current status:** the Kubespray inventory and Cilium rebuild profile are being made declarative and validated in CI. This repository does not yet provide a single command that safely creates every VM and reconstructs every persistent data service. Follow the phases below; do not interpret a successful Kubespray deployment as proof that LINSTOR, Patroni, Redis, or WorkSync data has been restored.
+> **Scope:** host preparation and Ubuntu VM creation are scripted and statically validated in CI. Kubernetes is deployed through the pinned Kubespray wrapper. Stateful data restoration and fresh LINSTOR/Patroni/Redis initialization remain separate, explicitly reviewed operations; a successful Kubernetes deployment does not prove that persistent data or application services have been restored.
 
 ## Rebuild target
 
@@ -64,6 +64,8 @@ Run the host preparation script after the lab filesystem is mounted:
 cd /mnt/k8s-lab/kubernetes-infrastructure-lab
 bash scripts/rebuild/prepare-ryoku-host.sh
 ```
+
+The script prepares the host only. It does not create virtual machines; that is a separate operation in Phase 3.
 
 The script installs the Arch virtualization packages, enables modular libvirt sockets, checks the default NAT network, and creates or verifies the `k8s-lab` directory pool. It does not create or delete VM disks.
 

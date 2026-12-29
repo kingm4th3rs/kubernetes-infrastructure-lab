@@ -47,7 +47,7 @@ VM_ROLES=(control-plane worker worker)
 echo "========== PREFLIGHT: LIBVIRT NETWORK AND STORAGE =========="
 as_root virsh -c qemu:///system net-info "$NETWORK" >/dev/null 2>&1 || die "libvirt network '$NETWORK' is not defined."
 network_info="$(as_root virsh -c qemu:///system net-info "$NETWORK")"
-grep -Eq '^Active:[[:space:]]+yes$' <<<"$network_info" || die "libvirt network '$NETWORK' is not active. Run prepare-ryoku-host.sh first."
+grep -Eq '^Active:[[:space:]]+yes$' <<<"$network_info" || die "libvirt network '$NETWORK' is not active. Run prepare-omarchy-host.sh first."
 network_xml="$(as_root virsh -c qemu:///system net-dumpxml "$NETWORK")"
 grep -q "192.168.122.1" <<<"$network_xml" || die "libvirt '$NETWORK' does not use the expected 192.168.122.1 gateway."
 

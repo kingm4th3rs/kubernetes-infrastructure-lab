@@ -110,7 +110,10 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 
 | Path | Purpose |
 |---|---|
-| <code>REBUILD.md</code> | Ryoku host, KVM/libvirt, Ubuntu VM, Cilium-first Kubernetes, storage, database, and app rebuild sequence |\n| <code>docs/rebuild/</code> | Version matrix and detailed host, VM/Kubespray, storage, and application rebuild guides |\n| <code>QUICKSTART.md</code> | Start-to-finish WorkSync application deployment on an existing Kubernetes platform |\n| <code>docs/environment.md</code> | VM provisioning, network plan, versions, current components, and caveats |
+| <code>REBUILD.md</code> | Ryoku host, KVM/libvirt, Ubuntu VM, Cilium-first Kubernetes, storage, database, and app rebuild sequence |
+| <code>docs/rebuild/</code> | Version matrix and detailed host, VM/Kubespray, storage, and application rebuild guides |
+| <code>QUICKSTART.md</code> | Start-to-finish WorkSync application deployment on an existing Kubernetes platform |
+| <code>docs/environment.md</code> | VM provisioning, network plan, versions, current components, and caveats |
 | <code>docs/pre-kubernetes-host-and-vm-preparation.md</code> | Chronological host, VM, cloud-init, Ubuntu, Ansible, and pre-Kubespray checklist |
 | <code>docs/virtualization-and-node-bootstrap.md</code> | Detailed KVM/libvirt VM creation, cloud-init, and Ubuntu node preparation |
 | <code>docs/kubespray-and-kubernetes-deployment.md</code> | Ansible inventory, Kubespray configuration, Kubernetes bootstrap, and CNI transition |
@@ -124,7 +127,9 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 | <code>docs/operations-and-recovery.md</code> | Routine operations, troubleshooting, backup inventory, recovery boundaries and untested recovery scenarios |
 | <code>docs/documentation-completeness.md</code> | Documentation coverage, evidence labels, historical gaps and recovery test register |
 | <code>inventory/k8s-lab/</code> | Kubespray Ansible inventory and group variables |
-| <code>scripts/rebuild/prepare-ryoku-host.sh</code> | Arch/Ryoku KVM/libvirt host preparation with filesystem and pool safety checks |\n| <code>scripts/validate-infrastructure-config.sh</code> | Validate Kubespray inventory values and playbook syntax |\n| <code>scripts/deploy-cluster.sh</code> | Version-pinned Kubespray Cilium-first cluster deployment helper |
+| <code>scripts/rebuild/prepare-ryoku-host.sh</code> | Arch/Ryoku KVM/libvirt host preparation with filesystem and pool safety checks |
+| <code>scripts/validate-infrastructure-config.sh</code> | Validate Kubespray inventory values and playbook syntax |
+| <code>scripts/deploy-cluster.sh</code> | Version-pinned Kubespray Cilium-first cluster deployment helper |
 | <code>scripts/verify-cluster.sh</code> | Cluster verification helper |
 | <code>manifests/storage/</code> | LINSTOR and previous OpenEBS storage configurations |
 | <code>manifests/databases/</code> | Patroni, CNPG, Redis Sentinel, and Redis Cluster manifests/values |

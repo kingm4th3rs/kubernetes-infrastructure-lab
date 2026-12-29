@@ -46,6 +46,7 @@ packages=(
     kubectl
     helm
     podman
+    rsync
 )
 sudo pacman -S --needed "${packages[@]}"
 

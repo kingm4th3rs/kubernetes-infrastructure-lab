@@ -49,6 +49,14 @@ jobs:
           "$RUNNER_TEMP/kubespray-venv/bin/python" -m pip install \
             -r "$RUNNER_TEMP/kubespray/requirements.txt"
 
+      - name: Check shell script syntax
+        run: |
+          bash -n \
+            scripts/deploy-cluster.sh \
+            scripts/verify-cluster.sh \
+            scripts/validate-infrastructure-config.sh \
+            scripts/rebuild/prepare-ryoku-host.sh
+
       - name: Validate inventory and Kubespray playbook syntax
         run: |
           bash scripts/validate-infrastructure-config.sh \

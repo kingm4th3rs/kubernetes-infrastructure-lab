@@ -132,20 +132,20 @@ The Patroni StatefulSet uses the custom image <code>localhost/patroni:4.1.5-pg18
 
 ### 3.1 Build and distribute the Patroni image
 
-Install or use an OCI image builder on the Omarchy host. With Docker available:
+Install or use an OCI image builder on the Omarchy host. Use the Podman package installed by the Omarchy host bootstrap:
 
 ~~~bash
 cd /mnt/k8s-lab/kubernetes-infrastructure-lab
 
-docker build \
+sudo podman build \
   --tag localhost/patroni:4.1.5-pg18.7 \
   --file images/patroni/Dockerfile \
   .
 
-docker save localhost/patroni:4.1.5-pg18.7 | \
+sudo podman save --format docker-archive localhost/patroni:4.1.5-pg18.7 | \
   ssh ubuntu@192.168.122.21 'sudo ctr -n k8s.io images import -'
 
-docker save localhost/patroni:4.1.5-pg18.7 | \
+sudo podman save --format docker-archive localhost/patroni:4.1.5-pg18.7 | \
   ssh ubuntu@192.168.122.22 'sudo ctr -n k8s.io images import -'
 
 ssh ubuntu@192.168.122.21 'sudo ctr -n k8s.io images list | grep -F localhost/patroni'

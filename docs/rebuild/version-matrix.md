@@ -12,7 +12,8 @@ Version decisions below are pinned deliberately. “Newest upstream release” a
 | Cilium | `1.20.6` | Current Cilium 1.20 patch release; Cilium's compatibility page lists Kubernetes 1.36 as E2E tested |
 | containerd | `2.3.8` | Retains the lab's already-used and checked-in archive checksum |
 | OS guests | Ubuntu Server 24.04.5 LTS | Retains the known guest OS baseline |
-| Host | Ryoku / Arch edition | New desktop host; does not change the Kubernetes guest OS |
+| Host | Omarchy x86-64, stable channel | Immediate hypervisor/controller target; guest OS remains Ubuntu Server |
+| Host update method | `omarchy update` | Use Omarchy's supported updater rather than direct `pacman -Syu` |
 
 ## Why Kubernetes 1.36.4 rather than 1.38.0 or 1.36.8?
 

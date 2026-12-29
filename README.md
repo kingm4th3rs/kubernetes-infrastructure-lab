@@ -2,15 +2,15 @@
 
 A hands-on Kubernetes infrastructure and application-performance lab built on local KVM/QEMU virtual machines. The project covers VM provisioning, Kubernetes with Kubespray, Calico-to-Cilium migration, eBPF networking, persistent storage, PostgreSQL and Redis high availability, observability, and application benchmarking.
 
-This repository contains a dated record of the **previous live environment**, a new **Ryoku/Arch + Cilium-first rebuild profile**, and artifacts from earlier experiments. A manifest existing in Git does not prove that the corresponding component is currently installed.
+This repository contains a dated record of the **previous live environment**, a new **Omarchy + Cilium-first rebuild profile**, and artifacts from earlier experiments. A manifest existing in Git does not prove that the corresponding component is currently installed.
 
 > **State snapshot: 22 December 2026.** Runtime details below are based on cluster output captured on that date. Refresh the live cluster before treating a snapshot as an operational runbook.
 
 ## Start here
 
-**Rebuilding the lab on Ryoku?** Start with the [Full Rebuild Guide](REBUILD.md). It covers the safe host migration, KVM/libvirt preparation, Ubuntu VM recreation, the pinned Kubespray/Cilium profile, and the separate restore-or-fresh-data decisions for LINSTOR, PostgreSQL, Redis, and WorkSync.
+**Rebuilding the lab on Omarchy?** Start with the [Full Rebuild Guide](REBUILD.md). It covers the safe host migration, KVM/libvirt preparation, Ubuntu VM recreation, the pinned Kubespray/Cilium profile, and the separate restore-or-fresh-data decisions for LINSTOR, PostgreSQL, Redis, and WorkSync.
 
-The target rebuild configuration is kept separately from the dated runtime evidence. See the [version matrix](docs/rebuild/version-matrix.md), [Ryoku host preparation](docs/rebuild/host-ryoku.md), and [VM/Kubespray guide](docs/rebuild/vms-and-kubespray.md).
+The target rebuild configuration is kept separately from the dated runtime evidence. See the [version matrix](docs/rebuild/version-matrix.md), [Omarchy host preparation](docs/rebuild/host-omarchy.md), and [VM/Kubespray guide](docs/rebuild/vms-and-kubespray.md).
 
 New to the application? Begin with the [Quick Start](QUICKSTART.md). It walks through deploying the WorkSync application to an existing Kubernetes cluster, including image builds, required Secrets, PostgreSQL roles/databases, schema initialization, Helm installation, and verification.
 
@@ -78,7 +78,7 @@ See [Lab environment](docs/environment.md) for software versions, platform relea
 
 **Previous build (historical):** the control-plane OS was installed manually. The worker VMs were created from one common Ubuntu base image and initialized with cloud-init. This describes the earlier environment, not the new rebuild procedure.
 
-**New Ryoku rebuild:** the control plane and both workers must all use the same verified Ubuntu Noble cloud image. Each VM receives its own QCOW2 root overlay, unique cloud-init instance identity, hostname, and seed ISO. Cloud-init performs first-boot guest initialization for all three VMs; no guest OS is installed interactively from an Ubuntu Server installer ISO. The implementation is in [`scripts/rebuild/create-vms.sh`](scripts/rebuild/create-vms.sh), and the steps are described in [the rebuild guide](REBUILD.md).
+**New Omarchy rebuild:** the control plane and both workers must all use the same verified Ubuntu Noble cloud image. Each VM receives its own QCOW2 root overlay, unique cloud-init instance identity, hostname, and seed ISO. Cloud-init performs first-boot guest initialization for all three VMs; no guest OS is installed interactively from an Ubuntu Server installer ISO. The implementation is in [`scripts/rebuild/create-vms.sh`](scripts/rebuild/create-vms.sh), and the steps are described in [the rebuild guide](REBUILD.md).
 
 The addressing convention reserves 192.168.122.11–20 for control-plane nodes and assigns worker nodes from 192.168.122.21 onward.
 
@@ -88,7 +88,7 @@ Calico was initially installed through Kubespray and used for the first applicat
 
 The live cluster currently uses Cilium 1.20.2, VXLAN tunnel routing, cluster-pool IPAM, and kube-proxy replacement. Hubble and its Relay/UI components are enabled in the current environment. Hubble was temporarily disabled during benchmark runs to reduce observability overhead, then enabled again afterwards.
 
-The previous installation began with Calico/IPVS and was later migrated to Cilium. That is migration history, not the new rebuild sequence. The `rebuild/ryoku-k8s-cilium` profile now selects Cilium from the first Kubespray deployment; use [REBUILD.md](REBUILD.md) for that new path.
+The previous installation began with Calico/IPVS and was later migrated to Cilium. That is migration history, not the new rebuild sequence. The new rebuild profile selects Cilium from the first Kubespray deployment. Omarchy is the immediate host target; use [REBUILD.md](REBUILD.md) for the operational sequence.
 
 ### Storage and data services
 
@@ -115,7 +115,7 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 
 | Path | Purpose |
 |---|---|
-| <code>REBUILD.md</code> | Ryoku host, KVM/libvirt, Ubuntu VM, Cilium-first Kubernetes, storage, database, and app rebuild sequence |
+| <code>REBUILD.md</code> | Omarchy host, KVM/libvirt, Ubuntu VM, Cilium-first Kubernetes, storage, database, and app rebuild sequence |
 | <code>docs/rebuild/</code> | Version matrix and detailed host, VM/Kubespray, storage, and application rebuild guides |
 | <code>QUICKSTART.md</code> | Start-to-finish WorkSync application deployment on an existing Kubernetes platform |
 | <code>docs/environment.md</code> | VM provisioning, network plan, versions, current components, and caveats |
@@ -132,8 +132,10 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 | <code>docs/operations-and-recovery.md</code> | Routine operations, troubleshooting, backup inventory, recovery boundaries and untested recovery scenarios |
 | <code>docs/documentation-completeness.md</code> | Documentation coverage, evidence labels, historical gaps and recovery test register |
 | <code>inventory/k8s-lab/</code> | Kubespray Ansible inventory and group variables |
-| <code>scripts/rebuild/prepare-ryoku-host.sh</code> | Arch/Ryoku KVM/libvirt host preparation with filesystem and pool safety checks |
-| <code>scripts/rebuild/create-vms.sh</code> | Create fresh Ubuntu cloud-init VMs and blank worker data disks without formatting them |
+| <code>scripts/rebuild/prepare-omarchy-host.sh</code> | Omarchy KVM/libvirt/UFW host preparation with filesystem and pool safety checks |
+| <code>scripts/rebuild/create-vms.sh</code> | Create three Ubuntu cloud-init VMs from the SHA-256-pinned cloud image; create blank worker data disks |
+| <code>scripts/rebuild/prepare-kubespray-controller.sh</code> | Set up pinned Kubespray, Python 3.12, and hash-locked dependencies |
+| <code>scripts/rebuild/wait-for-cloud-init.sh</code> | Wait for SSH and cloud-init completion on all three Ubuntu guests |
 | <code>scripts/test-cilium-connectivity.sh</code> | Verify cross-node Pod-IP traffic and Cilium Service/DNS connectivity |
 | <code>scripts/validate-infrastructure-config.sh</code> | Validate Kubespray inventory values and playbook syntax |
 | <code>scripts/deploy-cluster.sh</code> | Version-pinned Kubespray Cilium-first cluster deployment helper |

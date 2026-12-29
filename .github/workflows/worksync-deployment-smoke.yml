@@ -288,7 +288,8 @@ jobs:
           }
 
           for name, url in checks.items():
-              with urllib.request.urlopen(url, timeout=10) as response:
+              request = urllib.request.Request(url, headers={"Host": "localhost"})
+              with urllib.request.urlopen(request, timeout=10) as response:
                   body = response.read(512).decode("utf-8", errors="replace").strip()
                   if response.status != 200:
                       raise SystemExit(f"{name} returned HTTP {response.status}")

@@ -24,10 +24,10 @@ The repository also runs a [disposable Kind deployment smoke test](.github/workf
 The lab is designed as a practical learning environment. It explores how the infrastructure layers fit together rather than treating Kubernetes as a black box:
 
 - Create and configure Ubuntu VMs on KVM/QEMU/libvirt.
-- Historical build: use a manually installed control-plane OS and cloud-init to provision workers from a common base image.
+- Historical build: the control-plane OS was installed manually, while both workers were provisioned from a common Ubuntu cloud image with cloud-init.
 - New Omarchy rebuild: provision the control plane and both workers from one SHA-256-pinned Canonical Ubuntu Noble `20261215` cloud-image snapshot, using a separate cloud-init identity and seed for every VM.
 - Install Kubernetes with Kubespray and Ansible.
-- Start with Calico, benchmark it, migrate to Cilium, and benchmark again.
+- Historical networking campaign: install Calico, benchmark it, migrate to Cilium, and benchmark again. The new rebuild starts with Cilium directly.
 - Explore Cilium VXLAN routing, eBPF service handling, kube-proxy replacement, Hubble, and network-flow troubleshooting.
 - Provide persistent volumes using Piraeus Operator and LINSTOR.
 - Run PostgreSQL with Patroni and Redis with Sentinel.

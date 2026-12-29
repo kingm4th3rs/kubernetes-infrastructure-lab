@@ -1,111 +1,114 @@
 # Full Lab Rebuild
 
-This is the operational entry point for migrating the physical host from Ubuntu to **Omarchy** and rebuilding the Kubernetes lab. Omarchy is the hypervisor/controller host; all Kubernetes guests remain Ubuntu Server VMs.
+This is a **clean rebuild** of the physical host and Kubernetes lab. The previous Ubuntu installation, old partition layout, VM disks and Kubernetes state are intentionally disposable. The new host is Omarchy with encrypted Btrfs; all Kubernetes guests remain Ubuntu Server VMs provisioned through cloud-init.
 
-> **Destructive-operation warning:** Omarchy's full-disk install erases the selected drive. The historical lab data lived on a separate ext4 partition on the same physical NVMe device. Use the installer only after a verified external backup, and do not select the lab partition for formatting. The free-space option only installs into unallocated space; it does not preserve a partition you explicitly select for formatting.
+> **Destructive-operation warning:** Omarchy's full-disk installation erases the selected NVMe drive. Confirm the physical drive model and capacity in the installer before selecting it. No old partition is being preserved as part of this learning rebuild. Keep only personal files or other irreplaceable material that is not stored in GitHub.
 
-> **Current scope:** host preparation, cloud-init VM creation, Kubespray controller setup, Cilium-first deployment, and post-deployment connectivity verification are scripted. Storage initialization/restore and database restoration still require deliberate operator steps. A successful Kubernetes deployment is not proof that LINSTOR, Patroni, Redis, or WorkSync data has been restored.
-
-## Target rebuild profile
+## Target architecture
 
 | Layer | Target |
 |---|---|
-| Host OS | Omarchy x86-64, stable channel |
+| Physical host | Omarchy x86-64, stable channel |
+| Host filesystem | LUKS-encrypted Btrfs |
+| Lab filesystem | Dedicated Btrfs subvolume `@k8s-lab`, mounted at `/mnt/k8s-lab` |
+| Lab data | Btrfs CoW + Zstandard compression |
+| VM image directory | Btrfs NOCOW at `/mnt/k8s-lab/images` |
 | Hypervisor | KVM / QEMU |
-| VM manager | libvirt system connection (`qemu:///system`) |
-| Host storage | existing dedicated filesystem mounted at `/mnt/k8s-lab` |
-| Guest OS | Ubuntu Server 24.04 Noble cloud image (digest locked in repo) |
-| Guest provisioning | cloud-init for all three VMs; one seed ISO per VM |
+| VM management | libvirt system connection |
+| Guest OS | Ubuntu Server 24.04 Noble cloud image |
+| Guest provisioning | cloud-init for all three VMs |
 | Kubernetes topology | 1 control-plane + etcd, 2 workers |
 | Kubespray | `v2.32.0` |
-| Kubernetes | `1.36.4` |
+| Kubernetes | `1.36.4` initial compatibility pin |
 | Container runtime | containerd `2.3.8` |
-| CNI | Cilium `1.20.6` |
-| Cilium routing | VXLAN |
-| Cilium IPAM | cluster-pool, `10.234.0.0/16`, `/24` per node |
-| Service datapath | Cilium kube-proxy replacement; kube-proxy removed |
-| Observability | Hubble, Relay, UI, and Metrics Server; Hubble metrics off by default |
+| CNI | Cilium `1.20.6` only |
+| Cilium datapath | eBPF, kube-proxy replacement, VXLAN, BPF masquerading |
+| Cilium security | NetworkPolicy, host firewall capability, WireGuard |
+| Cilium observability | Hubble, Relay, UI, agent/operator metrics and Hubble metrics |
+| Cilium services | LoadBalancer IPAM, L2 announcements, Gateway API, BGP control-plane |
+| Cilium traffic features | Bandwidth Manager and BBR |
 | Storage | Piraeus Operator / LINSTOR / DRBD |
 | PostgreSQL and cache | Patroni PostgreSQL / Redis Sentinel |
 | Application | WorkSync Helm chart |
 
-The compatibility decisions and source references are in [the rebuild version matrix](docs/rebuild/version-matrix.md).
+Cilium is the only CNI installed in the new cluster. The historical Calico configuration and migration are retained as documentation only.
 
-## Phase 0 — Back up and verify before changing the host
+## Phase 0 — Preserve only irreplaceable files and repository changes
 
-Before installing Omarchy:
+1. Confirm the rebuild branch is pushed to GitHub and CI is green.
+2. Check whether personal files or uncommitted work exist outside the repository.
+3. Push any wanted repository changes. Do not put credentials, private keys, kubeconfigs or populated Kubernetes Secrets into Git.
 
-1. Push the intended repository changes to GitHub and ensure the rebuild branch is available.
-2. Record the current disk and partition layout. Historical notes mention `/dev/nvme0n1p5`, but never assume that device name is still correct.
-3. Copy the entire `/mnt/k8s-lab` filesystem to an external disk or another independent storage target.
-4. Include all QCOW2 VM disks and their backing images, cloud-init user-data/meta-data/seed ISOs, libvirt domain XML, network/pool XML, Kubespray checkout, virtual environment/dependency lock, inventory, and scripts.
-5. Preserve LINSTOR/DRBD worker disks and PostgreSQL/Redis backup material separately from the VM operating-system disks.
-6. Verify the external copy is readable and that every QCOW2 backing-chain file is present.
+There is no mandatory VM, Kubernetes, database or old-partition backup for this clean rebuild. The previous cluster is disposable.
 
-Stop new application writes, then shut down Worker 01, Worker 02, and the control-plane VM cleanly. Run the repository backup gate from the current Ubuntu host:
+## Phase 1 — Install Omarchy
 
-```bash
-BACKUP_ROOT="/media/$USER/EXTERNAL_BACKUP" \
-  bash /mnt/k8s-lab/kubernetes-infrastructure-lab/scripts/rebuild/backup-before-omarchy.sh
-```
+Follow [Omarchy Host Preparation](docs/rebuild/host-omarchy.md).
 
-Replace the example with the external drive's actual mounted path. The script refuses running VMs and backup partitions on the same physical device, copies the whole lab filesystem and libvirt definitions, and verifies file contents. Do not start the installer unless it reports PASS and the backup is independently readable.
+Use the official x86-64 installer and its supported encrypted Btrfs defaults. Confirm the intended NVMe device by model and capacity before choosing full-disk installation. Save the LUKS passphrase securely.
 
-Use the preflight commands in [Omarchy host preparation](docs/rebuild/host-omarchy.md). Do not start the installer until the backup has been checked.
-
-## Phase 1 — Install Omarchy and restore the lab filesystem
-
-Read [Omarchy Host Preparation](docs/rebuild/host-omarchy.md) first.
-
-Use the official Omarchy x86-64 ISO. The installer always encrypts the selected installation using LUKS. Full-disk install erases the selected disk; the free-space installation option needs enough unallocated space. Review the live partition list carefully and preserve the existing `/mnt/k8s-lab` partition. If the installer does not show sufficient unallocated space, cancel instead of guessing: after the verified backup, either plan an offline shrink of only the old Ubuntu system partition or choose full-disk installation and restore `/mnt/k8s-lab` from the external backup. Save the LUKS passphrase securely.
-
-After installation, mount the lab filesystem by its verified UUID at `/mnt/k8s-lab` and confirm:
-
-```bash
-findmnt /mnt/k8s-lab
-df -hT /mnt/k8s-lab
-ls -la /mnt/k8s-lab
-test -d /mnt/k8s-lab/kubernetes-infrastructure-lab
-test -d /mnt/k8s-lab/backups
-```
-
-Do not rely on the old device name or create a replacement empty directory if the filesystem is not mounted.
-
-## Phase 2 — Prepare Omarchy for KVM/libvirt
-
-Update Omarchy using its supported workflow:
+After first boot:
 
 ```bash
 omarchy update
+uname -a
+findmnt -T / -o SOURCE,TARGET,FSTYPE,FSROOT,OPTIONS
+lsblk -f
 ```
 
-Then prepare the host:
+## Phase 2 — Prepare Btrfs lab storage
+
+Clone the repository temporarily from GitHub, then create the dedicated lab subvolume:
+
+```bash
+git clone --branch rebuild/ryoku-k8s-cilium \
+  https://github.com/kingm4th3rs/kubernetes-infrastructure-lab.git \
+  "$HOME/kubernetes-infrastructure-lab"
+
+cd "$HOME/kubernetes-infrastructure-lab"
+sudo bash scripts/rebuild/prepare-btrfs-lab-storage.sh
+```
+
+The script creates the `@k8s-lab` Btrfs subvolume and mounts it at `/mnt/k8s-lab` using its UUID. It sets the NOCOW attribute on the empty VM image directory before any QEMU images are created. Source files and automation remain CoW and compressed.
+
+Then clone the working branch into the lab volume:
+
+```bash
+git clone --branch rebuild/ryoku-k8s-cilium \
+  https://github.com/kingm4th3rs/kubernetes-infrastructure-lab.git \
+  /mnt/k8s-lab/kubernetes-infrastructure-lab
+```
+
+## Phase 3 — Prepare Omarchy for KVM/libvirt
 
 ```bash
 cd /mnt/k8s-lab/kubernetes-infrastructure-lab
 bash scripts/rebuild/prepare-omarchy-host.sh
 ```
 
-The script installs the Arch virtualization packages, enables modular libvirt sockets, verifies KVM, checks the default NAT network, adds narrow UFW rules for guest DHCP/DNS/forwarding when UFW is active, and creates or verifies the `k8s-lab` directory pool. It does not partition, format, create, delete, or modify VM disks.
+The host bootstrap installs virtualization and automation packages, enables modular libvirt services, configures the default NAT network and creates the `k8s-lab` storage pool.
 
-Log out and back in after it adds your account to the `libvirt` and `kvm` groups. Because Omarchy encrypts its host installation, unlock the host before expecting libvirt and its autostart VMs to become available.
+The libvirt DHCP range is `192.168.122.100–199`; the Cilium LoadBalancer IP pool is reserved separately at `192.168.122.240–249`.
 
-## Phase 3 — Prepare the pinned Kubespray controller
+Log out and back in after the script adds the account to the `libvirt` and `kvm` groups.
 
-Run the repository helper:
+## Phase 4 — Prepare Kubespray and create cloud-init VMs
+
+Prepare the isolated controller environment:
 
 ```bash
 cd /mnt/k8s-lab/kubernetes-infrastructure-lab
 bash scripts/rebuild/prepare-kubespray-controller.sh
 ```
 
-It checks out Kubespray `v2.32.0`, installs Python 3.12 with `uv`, and creates a dedicated virtual environment. On first run it resolves the Kubespray dependencies into a hash-checked lock file under `/mnt/k8s-lab/automation`; later runs synchronize the environment from that lock. Back up the lock with the automation directory.
+Generate a new SSH key if one does not exist:
 
-Do not install Kubespray Ansible dependencies into Omarchy's system Python.
+```bash
+install -d -m 0700 "$HOME/.ssh"
+ssh-keygen -t ed25519 -a 100 -f "$HOME/.ssh/id_ed25519" -C "k8s-lab-omarchy"
+```
 
-## Phase 4 — Create all Ubuntu VMs with cloud-init
-
-Follow [VM and Kubespray preparation](docs/rebuild/vms-and-kubespray.md).
+VM layout:
 
 | VM | Role | Address | vCPU | RAM |
 |---|---|---:|---:|---:|
@@ -113,49 +116,27 @@ Follow [VM and Kubespray preparation](docs/rebuild/vms-and-kubespray.md).
 | `k8s-worker-01` | Worker | `192.168.122.21` | 2 | 4 GiB |
 | `k8s-worker-02` | Worker | `192.168.122.22` | 2 | 4 GiB |
 
-The new build uses the same SHA-256-pinned Canonical Noble `20261215` cloud-image snapshot for every VM. Each VM receives an independent QCOW2 root overlay, hostname, cloud-init instance ID, and seed ISO. The control plane is no longer installed interactively: all three guest OS instances are bootstrapped by cloud-init.
-
-Create the VMs:
+Create the guests:
 
 ```bash
-cd /mnt/k8s-lab/kubernetes-infrastructure-lab
 SSH_PUBLIC_KEY_FILE="$HOME/.ssh/id_ed25519.pub" bash scripts/rebuild/create-vms.sh
-```
-
-Wait until cloud-init completes on all nodes:
-
-```bash
 bash scripts/rebuild/wait-for-cloud-init.sh
 ```
 
-Then validate Ansible reachability:
+All three guests use the same checksum-pinned Ubuntu Noble cloud image, separate QCOW2 overlays, independent cloud-init instance IDs and seed ISOs. The workers receive two blank data disks: unused 30 GiB `/dev/vdb` and 20 GiB `/dev/vdc` for LINSTOR.
+
+Verify SSH and Ansible inventory reachability:
 
 ```bash
 source /mnt/k8s-lab/automation/kubespray-venv/bin/activate
 ansible -i inventory/k8s-lab/inventory.ini all -m ping
 ```
 
-The VM script refuses existing VM domains or destination files. If it fails part-way through, inspect the resulting files and libvirt state before taking any manual recovery action; do not blindly rerun it.
-
-The workers get two blank data disks to preserve the expected Linux device ordering: an unused 30 GiB `/dev/vdb` and a 20 GiB `/dev/vdc` reserved as the LINSTOR candidate. Neither is partitioned, wiped, or initialized by the script.
-
-## Phase 5 — Deploy a fresh Kubernetes cluster with Cilium
-
-The active inventory is the source of truth for the new cluster:
-
-- `kube_network_plugin: cilium`
-- Cilium VXLAN tunnel mode and cluster-pool IPAM
-- Pod pool `10.234.0.0/16`, with `/24` per node
-- Cilium kube-proxy replacement; kube-proxy is not deployed
-- NodeLocalDNS enabled; Cilium transparent DNS proxy disabled
-- Hubble, Relay, and UI enabled through current Kubespray values
-- Hubble metrics disabled by default to reduce benchmark overhead
-- `kube_owner: root` for Kubespray's Cilium unprivileged-agent requirement; Ansible still logs in as `ubuntu`
+## Phase 5 — Deploy Kubernetes with Cilium only
 
 Validate and deploy:
 
 ```bash
-cd /mnt/k8s-lab/kubernetes-infrastructure-lab
 bash scripts/validate-infrastructure-config.sh \
   /mnt/k8s-lab/automation/kubespray \
   /mnt/k8s-lab/automation/kubespray-venv
@@ -170,29 +151,40 @@ If Ansible privilege escalation requires an interactive password, use:
 ASK_BECOME_PASS=1 bash scripts/deploy-cluster.sh
 ```
 
-The deployment is a fresh Cilium-first installation. Do not install Calico and repeat the previous in-place Calico-to-Cilium migration.
+The fresh profile enables Cilium's main advanced capabilities: eBPF kube-proxy replacement, VXLAN, BPF masquerading, Hubble and metrics, host firewall capability, L7/DNS policy proxying, Gateway API, LoadBalancer IPAM, L2 announcements, BGP control-plane CRDs, WireGuard encryption, bandwidth management and BBR.
 
-The verification script includes a cross-node Cilium test: it places the test server and client on different workers and checks direct Pod-IP traffic, ClusterIP, and DNS. This matters because healthy Cilium agent Pods alone do not prove that cross-node VXLAN traffic works.
+Cilium VXLAN uses UDP/8472. WireGuard uses UDP/51871. The host bootstrap scopes firewall rules to the private libvirt bridge.
 
-## Phase 6 — Initialize or restore persistent storage
+After deployment, the script installs the Gateway API standard CRDs and applies the Cilium L2 announcement policy. Cilium BGP control-plane support is enabled; a separate FRR/BGP peer and advertisements must be configured before BGP sessions or route advertisement can become active. L2 announcements use `enp1s0` and the reserved LoadBalancer range on the libvirt network; they are not announcements on the physical LAN.
 
-Read [Storage, databases, and application rebuild](docs/rebuild/storage-and-applications.md) and the [LINSTOR storage guide](docs/persistent-storage-piraeus-linstor-drbd.md).
+## Phase 6 — Initialize fresh storage and databases
 
-The newly created worker disks are blank. Decide whether to initialize a fresh lab or manually restore from a verified backup:
+Follow [Storage, databases, and application rebuild](docs/rebuild/storage-and-applications.md).
 
-- **Fresh lab:** initialize only the new `/dev/vdc` devices after verifying the serials and blank signatures. Create the `linstor_vg/thinpool` layout required by the committed Piraeus values. Keep `/dev/vdb` unused unless a future storage decision requires it.
-- **Restore:** the VM provisioner does not automatically restore old LVM/DRBD disks or LINSTOR controller metadata. Restore only from verified images and follow the storage/DRBD recovery plan; never run `pvcreate`, `vgcreate`, `wipefs`, or `mkfs` on disks containing old metadata.
+Initialize only the new blank worker `/dev/vdc` disks after verifying serials and empty signatures. Build the LINSTOR LVM thin pools, install Piraeus, then deploy Patroni and Redis Sentinel.
 
-The prior Patroni state had a replica authentication/readiness issue. After any fresh database initialization, verify leader/replica state and local replication authentication before deploying WorkSync.
+Do not reuse old LVM/DRBD metadata or old database contents. Verify LINSTOR pools, Patroni leader/replica readiness and replication before deploying WorkSync.
 
-## Phase 7 — Deploy WorkSync and run benchmarks
+## Phase 7 — Deploy WorkSync
 
-Use the application [Quick Start](QUICKSTART.md) only after PostgreSQL and Redis are ready. It handles application image build/publish, secrets supplied by the operator, database setup, migrations, Helm install, and application verification.
+Use [Quick Start](QUICKSTART.md) once PostgreSQL and Redis are healthy. It handles application image publication, secrets supplied by the operator, database setup, migrations, Helm deployment and application verification.
 
-The GitHub Actions Kind smoke test uses disposable PostgreSQL. It does not validate Omarchy, physical KVM/libvirt, the three VMs, Cilium VXLAN, LINSTOR/DRBD, Patroni, or Redis Sentinel on the rebuilt host.
+## Acceptance checks
 
-Record the Omarchy version and kernel, VM hardware, Kubespray/Kubernetes/containerd/Cilium versions, storage and database releases, node placement, and benchmark conditions. Keep new results separate from the historical Calico/Cilium campaign.
+The rebuild is complete when:
 
-## Historical records
+- Omarchy boots through LUKS and root snapshots work.
+- `/mnt/k8s-lab` is mounted from the dedicated Btrfs subvolume.
+- `/mnt/k8s-lab/images` has the NOCOW attribute before QEMU disks are created.
+- All three Ubuntu guests complete cloud-init and are reachable by Ansible.
+- All three Kubernetes nodes become Ready.
+- Only Cilium is installed as the CNI.
+- Cilium agents and operator are healthy; Hubble Relay/UI and metrics are available.
+- Cross-node Pod connectivity, ClusterIP, DNS and NetworkPolicy function.
+- Gateway API CRDs are Established and a Gateway can obtain an address from the Cilium LoadBalancer pool.
+- L2 announcements work on the libvirt guest network.
+- WireGuard encryption and Bandwidth Manager are enabled and verified.
+- BGP control-plane CRDs are present; BGP peering is verified after the FRR peer is configured.
+- LINSTOR storage pools, PostgreSQL replication, Redis Sentinel and WorkSync are healthy.
 
-The original Ubuntu host setup, manually installed control-plane OS, cloud-init worker creation, initial Calico deployment, and later Cilium migration remain documented as historical evidence. The new rebuild uses Omarchy on the host, cloud-init for all Ubuntu guests, and Cilium from the first Kubespray deployment.
+The one-control-plane/two-worker lab runs on a single physical host. It is a learning environment, not physical high availability.

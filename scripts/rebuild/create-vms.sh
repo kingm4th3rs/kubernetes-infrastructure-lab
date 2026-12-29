@@ -53,6 +53,9 @@ for cmd in virsh virt-install qemu-img cloud-localds curl sha256sum ssh-keygen; 
     command -v "$cmd" >/dev/null 2>&1 || die "Required command not found: $cmd"
 done
 
+image_attrs="$(lsattr -d "$LAB_ROOT/images" | awk '{print $1}')"
+[[ "$image_attrs" == *C* ]] || die "$LAB_ROOT/images must have NOCOW enabled before QEMU disk images are created."
+
 [[ -r "$SSH_PUBLIC_KEY_FILE" ]] || die "SSH public key not found: $SSH_PUBLIC_KEY_FILE"
 SSH_PUBLIC_KEY="$(awk 'NF { print $1, $2; exit }' "$SSH_PUBLIC_KEY_FILE")"
 [[ -n "$SSH_PUBLIC_KEY" ]] || die "SSH public key file is empty."
@@ -222,13 +225,13 @@ create_guest_disks() {
     local role="$2"
     local root_disk="$GUEST_DIR/$name-vda.qcow2"
 
-    qemu-img create -f qcow2 -F qcow2 -b "$BASE_IMAGE" "$root_disk" 40G
+    qemu-img create -f qcow2 -o nocow=on -F qcow2 -b "$BASE_IMAGE" "$root_disk" 40G
 
     if [[ "$role" == "worker" ]]; then
         # Preserve historical block-device ordering: vdb stays unused, LINSTOR is vdc.
         # Both disks are blank and unformatted; only /dev/vdc is a LINSTOR candidate.
-        qemu-img create -f qcow2 "$GUEST_DIR/$name-vdb-unused.qcow2" 30G
-        qemu-img create -f qcow2 "$GUEST_DIR/$name-vdc-linstor.qcow2" 20G
+        qemu-img create -f qcow2 -o nocow=on "$GUEST_DIR/$name-vdb-unused.qcow2" 30G
+        qemu-img create -f qcow2 -o nocow=on "$GUEST_DIR/$name-vdc-linstor.qcow2" 20G
     fi
 }
 

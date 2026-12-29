@@ -61,17 +61,52 @@ expected = {
     "container_manager": "containerd",
     "containerd_version": "2.3.8",
     "cilium_version": "1.20.6",
+    "cilium_enable_ipv4": True,
+    "cilium_enable_ipv6": False,
     "cilium_tunnel_mode": "vxlan",
     "cilium_ipam_mode": "cluster-pool",
     "cilium_pool_cidr": "10.234.0.0/16",
     "cilium_pool_mask_size": "24",
     "cilium_kube_proxy_replacement": True,
+    "cilium_enable_ipv4_masquerade": True,
+    "cilium_enable_bpf_masquerade": True,
+    "cilium_enable_host_legacy_routing": False,
     "cilium_dns_proxy_enable_transparent_mode": False,
     "enable_nodelocaldns": True,
     "metrics_server_enabled": True,
     "cilium_enable_hubble": True,
     "cilium_enable_hubble_ui": True,
-    "cilium_hubble_metrics": [],
+    "cilium_enable_prometheus": True,
+    "cilium_hubble_metrics": [
+        "dns", "drop", "tcp", "flow", "flows-to-world",
+        "port-distribution", "icmp", "httpV2",
+    ],
+    "cilium_l2announcements": True,
+    "cilium_enable_bgp_control_plane": True,
+    "cilium_encryption_enabled": True,
+    "cilium_encryption_type": "wireguard",
+    "cilium_encryption_node_encryption": True,
+    "cilium_enable_bandwidth_manager": True,
+    "cilium_enable_bandwidth_manager_bbr": True,
+    "cilium_enable_host_firewall": True,
+    "cilium_gateway_api_enabled": True,
+    "cilium_loadbalancer_ip_pools": [
+        {
+            "name": "k8s-lab-services",
+            "ranges": [
+                {"start": "192.168.122.240", "stop": "192.168.122.249"}
+            ],
+        }
+    ],
+    "cilium_extra_values": {
+        "devices": "enp1s0",
+        "l7Proxy": True,
+        "k8sClientRateLimit": {"qps": 20, "burst": 40},
+        "gatewayAPI": {"enableAlpn": True, "enableAppProtocol": True},
+        "hubble": {"metrics": {"enableOpenMetrics": True}},
+        "operator": {"prometheus": {"enabled": True}},
+        "egressGateway": {"enabled": True},
+    },
 }
 
 for host, values in sorted(hostvars.items()):
@@ -84,7 +119,7 @@ for host, values in sorted(hostvars.items()):
             )
     print(f"PASS: {host} has the expected Cilium rebuild configuration")
 
-print("PASS: all three inventory hosts match the pinned rebuild profile")
+print("PASS: all three inventory hosts match the feature-rich Cilium profile")
 PY
 
 echo
@@ -105,7 +140,7 @@ done
     echo "ERROR: active Cilium inventory file is missing." >&2
     exit 1
 }
-echo "PASS: only the Cilium-specific network profile is kept in the active inventory"
+echo "PASS: Cilium is the only active network plugin"
 
 echo
 echo "========== PATRONI CILIUM NETWORK RULES =========="

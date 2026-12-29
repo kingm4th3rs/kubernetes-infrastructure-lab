@@ -1,192 +1,129 @@
 # Omarchy Host Preparation
 
-This guide covers the physical host only. Kubernetes nodes remain Ubuntu Server virtual machines, provisioned from one Ubuntu Noble cloud image each with their own cloud-init identity and seed.
+This guide covers the physical Omarchy host. Kubernetes guests remain Ubuntu Server 24.04 cloud-image VMs. This is a clean rebuild: the previous Ubuntu installation, old VM disks, old cluster, and old partition layout are intentionally disposable.
 
-## 1. Protect the lab before changing the host OS
+## 1. Prepare the installer
 
-The historical host used a dedicated ext4 filesystem mounted at `/mnt/k8s-lab`, recorded at the time as `/dev/nvme0n1p5` with approximately 173 GiB capacity. Device names and partition numbers can change. Treat the old device path as historical evidence, not an installation instruction.
+1. Push the rebuild branch to GitHub and confirm that the repository contains the latest changes.
+2. Download the current stable x86-64 Omarchy ISO from [omarchy.org](https://omarchy.org/).
+3. Verify the ISO using the checksum/signature published with that exact download.
+4. Create the installation USB and boot it in UEFI mode.
+5. Confirm that the installer sees the intended NVMe device and that the keyboard, network, display and suspend hardware work in the live environment.
 
-Before booting the installer, save the current partition and VM inventory to a separate external device:
+**Destructive step:** choose the intended NVMe drive for Omarchy's full-disk installation only after confirming its model and capacity. The full-disk option erases the selected drive. Do not rely on historical device names such as `/dev/nvme0n1`; verify the actual drive in the live environment. Save the LUKS passphrase securely.
 
-```bash
-mkdir -p "$HOME/omarchy-migration-preflight"
-lsblk -e7 -o NAME,SIZE,TYPE,FSTYPE,LABEL,UUID,MOUNTPOINTS | tee "$HOME/omarchy-migration-preflight/lsblk.txt"
-findmnt / | tee "$HOME/omarchy-migration-preflight/root-mount.txt"
-findmnt /mnt/k8s-lab | tee "$HOME/omarchy-migration-preflight/lab-mount.txt"
-df -hT /mnt/k8s-lab | tee "$HOME/omarchy-migration-preflight/lab-space.txt"
-sudo blkid | tee "$HOME/omarchy-migration-preflight/blkid.txt"
-virsh -c qemu:///system list --all | tee "$HOME/omarchy-migration-preflight/domains.txt"
-virsh -c qemu:///system net-dumpxml default > "$HOME/omarchy-migration-preflight/libvirt-default-network.xml"
-virsh -c qemu:///system pool-dumpxml k8s-lab > "$HOME/omarchy-migration-preflight/libvirt-k8s-lab-pool.xml"
-```
+Use Omarchy's supported installer defaults for encrypted Btrfs and system snapshots. Do not manually create a custom root layout during installation. Omarchy creates and manages its own root/home/log/package subvolumes and update snapshots.
 
-Back up the complete `/mnt/k8s-lab` filesystem and verify that the backup is readable. Include every VM root/data image and QCOW2 backing file, cloud-init user-data/meta-data/seed media, libvirt domain XML, network and storage-pool definitions, Kubespray checkout, Python dependency lock, inventory, and database/storage backups. Keep private keys, passwords, kubeconfigs, populated Kubernetes Secrets, and database dumps out of Git.
+Official references: [Getting Started](https://omarchy.org/manual/getting-started/), [System Snapshots](https://omarchy.org/manual/system-snapshots/), [Updates](https://omarchy.org/manual/updates/).
 
-Do not proceed to disk selection until the external backup is verified. Do not infer the partition to preserve from the old `/dev/nvme0n1p5` name.
+## 2. First boot and update Omarchy
 
-## 1.1 Shut down and verify the existing lab before backup
-
-Stop new WorkSync requests and let stateful workloads settle. Then shut down the Kubernetes guests cleanly. Workers are stopped first and the control-plane/etcd VM last:
-
-```bash
-for vm in k8s-worker-01 k8s-worker-02 k8s-cp-01; do
-  sudo virsh -c qemu:///system shutdown "$vm"
-done
-
-for vm in k8s-cp-01 k8s-worker-01 k8s-worker-02; do
-  echo "========== $vm =========="
-  sudo virsh -c qemu:///system domstate "$vm"
-done
-```
-
-All three domains must report `shut off`. The backup script refuses to copy running VMs.
-
-Mount a separate external disk using ext4, XFS, or Btrfs. Do not use another partition on the same NVMe device. Then run the repository backup gate:
-
-```bash
-sudo apt-get update
-sudo apt-get install -y rsync
-
-cd /mnt/k8s-lab/kubernetes-infrastructure-lab
-BACKUP_ROOT="/media/$USER/EXTERNAL_BACKUP" \
-  bash scripts/rebuild/backup-before-omarchy.sh
-```
-
-Replace `/media/$USER/EXTERNAL_BACKUP` with the external disk's actual mountpoint. The script verifies that the destination has a separate physical-device ancestor, checks free space, confirms all VM disk sources and QCOW2 backing-chain files are inside `/mnt/k8s-lab`, exports libvirt XML, copies the complete lab filesystem with ownership/ACL/xattr/sparse-file preservation, and performs a checksum comparison. Do not install Omarchy unless the script prints `PASS` and you have independently inspected the backup directory on the external disk.
-
-## 2. Install Omarchy
-
-Use the official [Omarchy download page](https://omarchy.org/) and the [Getting Started manual](https://omarchy.org/manual/getting-started/). This Intel x86-64 host needs the x86 ISO, not the ARM or Snapdragon image.
-
-The official manual currently offers two installation modes:
-
-- **Full-disk install:** takes over and erases the selected drive. Do not choose this for the existing lab disk unless you have intentionally backed up everything and plan to restore it.
-- **Free-space install:** installs into unallocated space. It does not mean “reuse an existing data partition”. Confirm the installer sees sufficient unallocated space and that the separate `/mnt/k8s-lab` partition is not selected for formatting.
-
-If the installer does not show enough unallocated space, **cancel and reboot the existing Ubuntu system**. Do not guess a partition to delete or format. After the external backup is verified, the remaining options are to shrink only the old Ubuntu system partition using an appropriate offline partitioning workflow, or deliberately choose the full-disk installation and restore the entire lab filesystem from the verified external backup afterwards. Never shrink or format the lab data partition as a shortcut.
-
-Omarchy enables full-disk encryption with LUKS. Save the encryption passphrase securely. The host must be unlocked at boot before the desktop and libvirt services can start. This means VM autostart can happen only after the host's encrypted volume has been unlocked.
-
-Verify the ISO using the current SHA-256 and signature links published by Omarchy. The current stable x86 release shown on the official site on 29 December 2026 is 4.6.3; re-check the official download page at installation time rather than relying on a version number copied into this repository.
-
-Before committing to the installation, you can boot the ISO's live environment and check Wi-Fi, graphics, keyboard, and hardware support. Do not start partitioning until the separate lab filesystem has been identified by UUID and the external backup has been verified.
-
-## 3. First boot and restore the lab filesystem
-
-After installation, identify the lab filesystem by UUID:
-
-```bash
-lsblk -f
-sudo blkid
-findmnt /mnt/k8s-lab
-```
-
-Mount the existing filesystem at `/mnt/k8s-lab` using its verified UUID and actual filesystem type. Add the UUID to `/etc/fstab`, then test the entry:
-
-```bash
-sudo mount -a
-findmnt /mnt/k8s-lab
-df -hT /mnt/k8s-lab
-test -d /mnt/k8s-lab/kubernetes-infrastructure-lab
-test -d /mnt/k8s-lab/images
-test -d /mnt/k8s-lab/backups
-```
-
-If the separate lab partition was not preserved, restore it from the verified external backup before running any repository script. The host scripts deliberately refuse to use an unmounted `/mnt/k8s-lab` path.
-
-## 4. Update Omarchy and record the base host
-
-Omarchy is Arch-based, but it manages its release and package updates through its own workflow. Use the supported Omarchy update command/menu rather than treating this like a generic Arch installation:
+After installation, open a terminal and update through Omarchy's supported command:
 
 ```bash
 omarchy update
 uname -a
-mkdir -p /mnt/k8s-lab/backups
-pacman -Qqe > /mnt/k8s-lab/backups/omarchy-explicit-packages.txt
+findmnt -T / -o SOURCE,TARGET,FSTYPE,FSROOT,OPTIONS
+lsblk -f
 ```
 
-The stable channel is the intended baseline for this lab. Do not switch to edge or dev for the rebuild unless there is a specific compatibility reason and the changed host state is recorded.
+Omarchy takes system snapshots as part of its update workflow. The lab data will live in its own Btrfs subvolume so normal root snapshots and rollbacks do not include large VM images.
 
-## 5. Prepare KVM and libvirt
+Do not run a generic `pacman -Syu` as a replacement for Omarchy's update workflow.
 
-Run the repository's host bootstrap after the lab filesystem is mounted and Omarchy has been updated:
+## 3. Create the dedicated Btrfs lab subvolume
+
+The lab will be a separate Btrfs subvolume on the encrypted Omarchy filesystem, mounted at `/mnt/k8s-lab`. This is not a separate partition and does not require repartitioning after installation.
+
+```bash
+cd /path/to/kubernetes-infrastructure-lab
+sudo bash scripts/rebuild/prepare-btrfs-lab-storage.sh
+```
+
+The script:
+
+- verifies that Omarchy's root filesystem is Btrfs;
+- creates or verifies the top-level Btrfs subvolume `@k8s-lab`;
+- adds a UUID-based `/etc/fstab` entry and mounts it at `/mnt/k8s-lab`;
+- mounts the subvolume with `noatime,compress=zstd:3`;
+- creates the lab storage directories;
+- sets the NOCOW attribute on the initially empty `/mnt/k8s-lab/images` directory before QEMU images are created.
+
+The repository, automation files, manifests and ordinary data keep Btrfs CoW, data checksums and compression. The QEMU image directory uses NOCOW to avoid Btrfs CoW overhead on frequently updated VM images. NOCOW files do not receive Btrfs data checksums or compression. QEMU documents this trade-off and supports the `nocow=on` image-creation option.
+
+Verify:
+
+```bash
+findmnt --mountpoint /mnt/k8s-lab -o SOURCE,TARGET,FSTYPE,FSROOT,OPTIONS
+sudo btrfs subvolume show /mnt/k8s-lab
+lsattr -d /mnt/k8s-lab/images
+```
+
+The `lsattr` output for `images` must contain an uppercase `C`. Do not create VM images before this attribute is set.
+
+References: [Btrfs documentation](https://btrfs.readthedocs.io/en/stable/), [QEMU disk images](https://www.qemu.org/docs/master/system/images).
+
+## 4. Clone the rebuild repository
+
+```bash
+sudo install -d -m 0755 /mnt/k8s-lab
+sudo chown "$USER":"$USER" /mnt/k8s-lab
+git clone --branch rebuild/ryoku-k8s-cilium \
+  https://github.com/kingm4th3rs/kubernetes-infrastructure-lab.git \
+  /mnt/k8s-lab/kubernetes-infrastructure-lab
+```
+
+Generate a fresh SSH key for cloud-init. Only the public key will be injected into the guests:
+
+```bash
+install -d -m 0700 "$HOME/.ssh"
+ssh-keygen -t ed25519 -a 100 -f "$HOME/.ssh/id_ed25519" -C "k8s-lab-omarchy"
+```
+
+## 5. Prepare KVM, libvirt and the host network
+
+Run:
 
 ```bash
 cd /mnt/k8s-lab/kubernetes-infrastructure-lab
 bash scripts/rebuild/prepare-omarchy-host.sh
 ```
 
-The script installs the host-side virtualization and automation packages:
+The script installs Btrfs tools, QEMU/KVM, libvirt, virt-manager, cloud-init image tooling, kubectl, Helm, Podman and the Kubespray controller prerequisites. It enables modular libvirt services and creates the `k8s-lab` storage pool.
 
-- `qemu-full`
-- `libvirt`, `virt-manager`, `virt-install`, and `virt-viewer`
-- `edk2-ovmf` for UEFI virtual machines
-- `dnsmasq`, `iptables-nft`, and `bridge-utils` for the libvirt NAT network
-- `swtpm` and `cloud-utils` for virtual TPM support and cloud-init seed ISO creation
-- `openssh`, `git`, and `uv` for host-side access and automation
-- `kubectl` and `helm` for Kubernetes inspection and Helm releases (the Arch `helm` package is Helm 4.3.0 in the 29 December 2026 snapshot)
-- `podman` for building the Patroni image and other local OCI images without a Docker daemon
+The libvirt default NAT network is configured as follows:
 
-It enables the modular QEMU, network, and storage driver services at boot as well as their sockets, checks KVM, ensures the default NAT network uses the expected `192.168.122.1` gateway, and creates/verifies the `k8s-lab` directory pool at `/mnt/k8s-lab/images`. Enabling the driver services is deliberate: libvirt recommends starting these services at boot when persistent domains, networks, and pools use autostart. It does not format partitions or create, delete, or modify VM disks.
+| Setting | Value |
+|---|---|
+| Bridge | `virbr0` |
+| Gateway | `192.168.122.1/24` |
+| Dynamic DHCP range | `192.168.122.100–192.168.122.199` |
+| Kubernetes VM addresses | `.11`, `.21`, `.22` |
+| Cilium LoadBalancer range | `192.168.122.240–192.168.122.249` |
 
-### Omarchy firewall
+The script refuses to replace an existing default libvirt network with defined VMs. If a pre-existing network must be changed, inspect its users and change it manually before proceeding.
 
-Omarchy enables UFW by default. The bootstrap adds narrow rules when UFW is active: DHCP and DNS requests are allowed only on `virbr0`, forwarding is allowed from the lab's `192.168.122.0/24` guest subnet, and Cilium's VXLAN UDP/8473 is explicitly allowed only between addresses in that subnet over `virbr0`. It does not disable UFW or open SSH to the LAN.
-
-After the network is prepared, inspect:
-
-```bash
-sudo ufw status verbose
-ip -brief address show virbr0
-sudo virsh -c qemu:///system net-info default
-sudo virsh -c qemu:///system net-dhcp-leases default
-```
-
-The host does not need an inbound SSH server for Kubespray. The host only initiates SSH connections to the Ubuntu guests. Keep Omarchy's SSH server disabled unless there is a separate, deliberate remote-management requirement.
-
-### System libvirt connection
-
-The lab uses the system libvirt connection, not the per-user session:
-
-```bash
-virsh -c qemu:///system uri
-virsh -c qemu:///system list --all
-virsh -c qemu:///system net-list --all
-virsh -c qemu:///system pool-list --all
-```
+When UFW is active, the bootstrap adds rules scoped to `virbr0` for DHCP, DNS, guest egress, Cilium VXLAN (UDP/8472), WireGuard (UDP/51871), Cilium health (TCP/4240), and Gateway API HTTP/HTTPS traffic to the reserved LoadBalancer range. It does not disable the firewall or open these services on the physical LAN.
 
 Log out and back in after the script adds your account to the `libvirt` and `kvm` groups.
 
-## 6. Prepare the Kubespray controller
-
-Use the repo helper to create an isolated Python 3.12 environment and preserve an exact dependency resolution alongside the lab automation files:
-
-```bash
-cd /mnt/k8s-lab/kubernetes-infrastructure-lab
-bash scripts/rebuild/prepare-kubespray-controller.sh
-```
-
-The script checks out exactly Kubespray `v2.32.0`, resolves its Python dependencies into a lock file under `/mnt/k8s-lab/automation` on first run, and synchronizes the dedicated virtual environment from that lock on later runs. Back up this lock file with the Kubespray checkout.
-
-Do not install Ansible's Kubespray dependencies into Omarchy's system Python.
-
-## 7. Host validation checklist
-
-Before creating VMs, confirm:
+## 6. Verify the host
 
 ```bash
 test -c /dev/kvm
-systemctl is-enabled virtqemud.service virtnetworkd.service virtstoraged.service
+findmnt --mountpoint /mnt/k8s-lab -o SOURCE,TARGET,FSTYPE,FSROOT,OPTIONS
+lsattr -d /mnt/k8s-lab/images
 systemctl is-active virtqemud.service virtnetworkd.service virtstoraged.service
-systemctl is-active virtqemud.socket virtnetworkd.socket virtstoraged.socket
+systemctl is-enabled virtqemud.service virtnetworkd.service virtstoraged.service
 virsh -c qemu:///system net-info default
 virsh -c qemu:///system pool-info k8s-lab
 kubectl version --client
 helm version
 podman version
-findmnt /mnt/k8s-lab
 ```
 
-Do not proceed if a legacy `libvirtd.service` or `libvirtd.socket` is enabled, any modular libvirt service/socket is inactive, the default network does not use the inventory subnet, the firewall blocks guest DHCP/DNS/egress, or the lab filesystem is not mounted.
+Proceed to [VM and Kubespray preparation](vms-and-kubespray.md) only when the Btrfs subvolume, NOCOW VM image directory, libvirt network, storage pool and KVM device all pass.
 
-The Omarchy host is the hypervisor and Kubernetes controller environment. All Kubernetes VM operating systems remain Ubuntu Server cloud-image guests; see [VM and Kubespray preparation](vms-and-kubespray.md).
+## 7. Clean rebuild policy
+
+No backup of the old VM disks, Kubernetes cluster or old database contents is required for this learning rebuild. Keep any personal files or uncommitted material that exists only on the old host separately. The GitHub rebuild branch is the source of truth for the infrastructure project.

@@ -1,59 +1,77 @@
 # Rebuild Version Matrix
 
-Version decisions below are pinned deliberately. “Newest upstream release” and “version available in the chosen Kubespray release” are different questions.
+Version decisions are pinned deliberately. The goal is a reproducible Omarchy + Btrfs + Cilium lab, not chasing the newest release independently at every layer.
 
 ## Pinned rebuild profile
 
 | Component | Pin | Reason |
 |---|---|---|
-| Kubespray | `v2.32.0` | Latest tagged Kubespray release verified on 29 December 2026 |
-| Ansible | Kubespray `requirements.txt` (Ansible 12.3.0; ansible-core 2.19.x) | The release requires `ansible-core >=2.19.0,<2.20.0` |
-| Kubernetes | `1.36.4` | Highest Kubernetes version in the `kubelet_checksums` catalogue of Kubespray v2.32.0 |
-| Cilium | `1.20.6` | Current Cilium 1.20 patch release; Cilium's compatibility page lists Kubernetes 1.36 as E2E tested |
-| containerd | `2.3.8` | Retains the lab's already-used and checked-in archive checksum |
-| OS guests | Ubuntu Server 24.04.5 LTS | Retains the known guest OS baseline |
-| Host | Omarchy x86-64, stable channel | Immediate hypervisor/controller target; guest OS remains Ubuntu Server |
-| Host update method | `omarchy update` | Use Omarchy's supported updater rather than direct `pacman -Syu` |
-| Host Helm CLI | `4.3.0` (Arch `helm` package at 2026-12-29) | Current major version; the WorkSync CI chart validation also uses Helm 4 |
+| Host | Omarchy x86-64, stable channel | Desktop/hypervisor host |
+| Host filesystem | LUKS + Btrfs | Omarchy-supported encrypted install and system snapshots |
+| Lab storage | Btrfs `@k8s-lab` subvolume | Separates lab data from root snapshots |
+| VM image storage | Btrfs NOCOW directory | QEMU disk images are frequently modified; NOCOW mitigates CoW overhead |
+| Guest OS | Ubuntu Server 24.04 Noble | Known guest baseline; same cloud image for all three nodes |
+| Kubespray | `v2.32.0` | Selected pinned release |
+| Ansible | Kubespray `requirements.txt` | Isolated Python 3.12 virtual environment |
+| Kubernetes | `1.36.4` | Highest version in the selected Kubespray release checksum catalogue |
+| Cilium | `1.20.6` | Compatible with Kubernetes 1.36; includes the selected advanced features |
+| containerd | `2.3.8` | Existing checked-in archive checksum and runtime pin |
+| Gateway API | `v1.6.3` standard channel | Version supported by the Cilium 1.20.6 compatibility documentation |
+| Hypervisor | KVM/QEMU + libvirt | Native Linux virtualization |
+| CNI | Cilium only | No Calico or alternative CNI is installed in the active inventory |
 
-## Why Kubernetes 1.36.4 rather than 1.38.0 or 1.36.8?
+## Btrfs layout
 
-As of 29 December 2026, Kubernetes 1.38.0 is the latest minor release and 1.36.8 is the latest patch in the 1.36 series. However:
+- Omarchy owns the encrypted Btrfs root and its own system snapshot workflow.
+- A separate top-level subvolume named `@k8s-lab` is mounted at `/mnt/k8s-lab`.
+- The lab subvolume uses `noatime,compress=zstd:3`.
+- Repository files, manifests and automation use normal CoW, checksums and compression.
+- `/mnt/k8s-lab/images` receives the NOCOW attribute while empty; newly created QEMU images inherit it.
+- NOCOW VM images do not receive Btrfs data checksums or compression. NOCOW is deliberately limited to the VM image directory.
 
-- Kubespray v2.32.0 is still the latest tagged Kubespray release.
-- Its `kubelet_checksums` only contains Kubernetes 1.36.4 and earlier in the 1.36 series.
-- Kubespray's newer development branch includes newer Kubernetes versions, but it is not the selected tagged release.
-- Cilium 1.20.6's compatibility documentation explicitly lists Kubernetes 1.33, 1.34, 1.35, and 1.36 as E2E-tested versions; it does not list 1.37 or 1.38.
+QEMU documents the NOCOW option for new/empty image files on Btrfs. Do not try to change CoW mode on populated VM images in place.
 
-For this rebuild, use the last version fully represented in the selected Kubespray release and listed by Cilium's tested compatibility matrix. Revisit Kubernetes 1.36.8 or 1.37.x only after choosing a Kubespray release/commit that includes and validates the corresponding binary checksums and after checking Cilium's compatibility matrix again.
+## Cilium feature profile
 
-## Cilium profile
+The active Kubespray inventory enables:
 
-The inventory enables:
+- IPv4-only Cilium cluster-pool IPAM: `10.234.0.0/16`, `/24` per node.
+- VXLAN overlay on UDP/8472.
+- eBPF kube-proxy replacement and BPF masquerading.
+- NodeLocalDNS with Cilium transparent DNS interception disabled.
+- Hubble, Relay, UI, agent/operator Prometheus metrics, and Hubble metrics for DNS, drops, TCP, flow, flows-to-world, port distribution, ICMP and HTTP v2.
+- L7 policy proxy and Gateway API support.
+- Cilium LoadBalancer IPAM using `192.168.122.240–249`.
+- L2 announcements on guest interface `enp1s0`.
+- BGP control-plane support. BGP peers and advertisements require a separately configured router (for example FRR) and are not active merely because the controller is enabled.
+- WireGuard transparent encryption, including node-to-node traffic, on UDP/51871.
+- Bandwidth Manager and BBR.
+- Host firewall capability.
+- Egress Gateway capability.
 
-- IPv4 only.
-- VXLAN tunnel mode.
-- Cluster-pool IPAM with `10.234.0.0/16`.
-- `/24` per-node Pod CIDR allocations.
-- Cilium kube-proxy replacement; kube-proxy is not installed.
-- Hubble, Relay, and UI enabled through `cilium_enable_hubble`; the current Kubespray Cilium chart generates the Hubble/Relay TLS certificates.
-- Hubble metrics disabled with an empty `cilium_hubble_metrics` list to reduce background overhead during performance tests.
-- Metrics Server enabled for node/pod resource inspection and `kubectl top`.
-- BGP, L2 announcements, and transparent DNS proxy disabled.
-- NodeLocalDNS retained.
+Cilium options are enabled through the Kubespray v2.32.0 variables and Cilium 1.20.6 Helm chart values. Gateway API CRDs are installed after Kubernetes deployment. A Cilium L2 Announcement Policy is applied after the Cilium CRD becomes available.
 
-Cilium's Kubespray documentation notes that `kube_owner` must be `root` for the Cilium installation path. It also documents that transparent DNS proxy mode conflicts with NodeLocalDNS; the inventory therefore explicitly disables that mode while retaining NodeLocalDNS.
+### Network prerequisites
 
-## Update procedure
+- Libvirt's NAT network uses `192.168.122.1/24` and DHCP range `.100–.199`.
+- The fixed Kubernetes VM addresses remain `.11`, `.21`, and `.22`.
+- The LoadBalancer pool `.240–.249` is outside the DHCP range.
+- Cilium VXLAN requires UDP/8472 between nodes.
+- WireGuard requires UDP/51871 between nodes.
+- Cilium health checks use TCP/4240; ICMP health checks are optional.
+- L2 announcements are visible on the libvirt guest LAN, not automatically on the physical LAN.
+- BGP requires a reachable peer/router and explicit Cilium peer/advertisement resources.
+- Gateway API's default LoadBalancer Service requires the Cilium LB IPAM and L2 announcement path configured in this lab.
 
-When updating any of these pins:
+## Compatibility update procedure
+
+Before changing versions:
 
 1. Check the latest tagged Kubespray release and its `requirements.txt`.
-2. Check its Kubernetes binary checksum catalogue for the intended `kube_version`.
-3. Check Cilium's supported Kubernetes versions and the Cilium release notes.
-4. Verify compatible containerd and etcd versions in the Kubespray release.
-5. Update `inventory/k8s-lab/group_vars/k8s_cluster/versions.yml` and the relevant containerd file.
-6. Update this matrix and the rebuild docs in the same change.
-7. Run the infrastructure validation workflow before using the new pins.
+2. Check its Kubernetes binary checksum catalogue.
+3. Check Cilium's Kubernetes compatibility matrix and release notes.
+4. Check containerd, etcd and Gateway API compatibility.
+5. Update the pins, scripts, validation assertions and this matrix in the same change.
+6. Run the infrastructure validation and deployment-smoke workflows.
 
-Do not move to Kubernetes 1.38 merely because it is the newest upstream minor release. Kubespray and Cilium compatibility must be considered together.
+Do not bump Kubernetes or Cilium independently without checking the compatibility matrix. Revisit the Kubernetes patch pin after selecting a Kubespray release that contains the intended checksum.

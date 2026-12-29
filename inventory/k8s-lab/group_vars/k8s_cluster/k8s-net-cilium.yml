@@ -1,34 +1,89 @@
 ---
-# Rebuild profile: Kubespray v2.32.0, Kubernetes 1.36.4, Cilium 1.20.6.
-# Keep these values aligned with docs/rebuild/version-matrix.md.
-
-# IPv4-only cluster on the libvirt 192.168.122.0/24 node network.
+# Feature-rich single-cluster profile for Kubespray v2.32.0 / Cilium 1.20.6.
+# Keep this file aligned with docs/rebuild/version-matrix.md.
+#
+# IPv4-only lab on the libvirt 192.168.122.0/24 network.
 cilium_enable_ipv4: true
 cilium_enable_ipv6: false
 
-# Overlay networking between the three libvirt guests.
+# VXLAN provides node-to-node Pod routing across the libvirt NAT network.
+# Cilium's standard VXLAN port is UDP/8472.
 cilium_tunnel_mode: vxlan
 
-# Match the historical Cilium pod address plan, not the old Calico range.
+# Cilium-managed Pod address allocation.
 cilium_ipam_mode: cluster-pool
 cilium_pool_cidr: 10.234.0.0/16
 cilium_pool_mask_size: "24"
 
-# Cilium eBPF datapath replaces kube-proxy.
+# eBPF service datapath; kube-proxy is removed by the cluster profile.
 cilium_kube_proxy_replacement: true
+cilium_enable_ipv4_masquerade: true
+cilium_enable_bpf_masquerade: true
+cilium_enable_host_legacy_routing: false
 
-# NodeLocalDNS remains enabled in k8s-cluster.yml. Avoid transparent DNS
-# interception by Cilium so the two DNS paths do not conflict.
+# NodeLocalDNS remains enabled in k8s-cluster.yml. Keep transparent DNS
+# interception disabled to avoid competing DNS interception paths. DNS/FQDN
+# policy support remains available through the Cilium L7 proxy.
 cilium_dns_proxy_enable_transparent_mode: false
 
-# Observability used by the lab. Hubble metrics remain off by default to limit
-# background overhead during application benchmarking.
+# Cilium observability: Hubble UI/Relay, Cilium Prometheus metrics and a
+# broad Hubble metrics set. HTTP metrics require L7 visibility on selected Pods.
 cilium_enable_hubble: true
 cilium_enable_hubble_ui: true
-# An empty list disables Hubble metrics; use cilium_hubble_metrics to opt in.
-cilium_hubble_metrics: []
+cilium_enable_prometheus: true
+cilium_hubble_metrics:
+  - dns
+  - drop
+  - tcp
+  - flow
+  - flows-to-world
+  - port-distribution
+  - icmp
+  - httpV2
 
-# Features intentionally not used in this single-network learning lab.
-cilium_l2announcements: false
-cilium_enable_bgp_control_plane: false
-cilium_encryption_enabled: false
+# Advanced networking capabilities.
+# L2 announcements advertise LoadBalancer VIPs on the libvirt guest LAN.
+cilium_l2announcements: true
+# BGP control plane is installed and enabled. A BGP peer/advertisement is a
+# separate lab router configuration and is documented as a follow-on task.
+cilium_enable_bgp_control_plane: true
+# WireGuard encrypts Cilium-managed Pod traffic and node-to-node traffic.
+cilium_encryption_enabled: true
+cilium_encryption_type: wireguard
+cilium_encryption_node_encryption: true
+# Bandwidth manager supports Pod bandwidth annotations; BBR needs a compatible
+# guest kernel and the FQ qdisc module.
+cilium_enable_bandwidth_manager: true
+cilium_enable_bandwidth_manager_bbr: true
+# Host firewall enforcement is available for Cilium host policies. No
+# restrictive host policy is installed automatically by this setting alone.
+cilium_enable_host_firewall: true
+# Gateway API is enabled in Cilium; standard Gateway API CRDs are installed by
+# scripts/install-cilium-gateway-api-crds.sh after the cluster is deployed.
+cilium_gateway_api_enabled: true
+
+# Cilium LoadBalancer IPAM range; excluded from the libvirt DHCP pool.
+cilium_loadbalancer_ip_pools:
+  - name: k8s-lab-services
+    ranges:
+      - start: 192.168.122.240
+        stop: 192.168.122.249
+
+# Values exposed directly by the Cilium 1.20.6 Helm chart.
+cilium_extra_values:
+  devices: enp1s0
+  l7Proxy: true
+  k8sClientRateLimit:
+    qps: 20
+    burst: 40
+  gatewayAPI:
+    enableAlpn: true
+    enableAppProtocol: true
+  hubble:
+    metrics:
+      enableOpenMetrics: true
+  operator:
+    prometheus:
+      enabled: true
+  egressGateway:
+    enabled: true

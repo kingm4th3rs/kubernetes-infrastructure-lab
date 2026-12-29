@@ -14,6 +14,7 @@ on:
       - "scripts/rebuild/**"
       - "inventory/archive/**"
       - "manifests/databases/patroni/**"
+      - "manifests/network/**"
       - ".github/workflows/infrastructure-validation.yml"
   pull_request:
     branches:
@@ -22,9 +23,11 @@ on:
       - "inventory/k8s-lab/**"
       - "scripts/deploy-cluster.sh"
       - "scripts/validate-infrastructure-config.sh"
+      - "scripts/install-cilium-gateway-api-crds.sh"
       - "scripts/rebuild/**"
       - "inventory/archive/**"
       - "manifests/databases/patroni/**"
+      - "manifests/network/**"
       - ".github/workflows/infrastructure-validation.yml"
   workflow_dispatch:
 
@@ -64,7 +67,9 @@ jobs:
             scripts/test-cilium-connectivity.sh \
             scripts/verify-cluster.sh \
             scripts/validate-infrastructure-config.sh \
+            scripts/install-cilium-gateway-api-crds.sh \
             scripts/rebuild/prepare-omarchy-host.sh \
+            scripts/rebuild/prepare-btrfs-lab-storage.sh \
             scripts/rebuild/backup-before-omarchy.sh \
             scripts/rebuild/prepare-kubespray-controller.sh \
             scripts/rebuild/create-vms.sh \

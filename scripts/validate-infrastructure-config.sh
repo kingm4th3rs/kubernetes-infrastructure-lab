@@ -70,9 +70,8 @@ expected = {
     "enable_nodelocaldns": True,
     "metrics_server_enabled": True,
     "cilium_enable_hubble": True,
-    "cilium_hubble_install": True,
-    "cilium_hubble_tls_generate": True,
-    "cilium_enable_hubble_metrics": False,
+    "cilium_enable_hubble_ui": True,
+    "cilium_hubble_metrics": [],
 }
 
 for host, values in sorted(hostvars.items()):

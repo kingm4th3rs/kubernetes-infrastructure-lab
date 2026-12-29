@@ -132,7 +132,8 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 | <code>docs/operations-and-recovery.md</code> | Routine operations, troubleshooting, backup inventory, recovery boundaries and untested recovery scenarios |
 | <code>docs/documentation-completeness.md</code> | Documentation coverage, evidence labels, historical gaps and recovery test register |
 | <code>inventory/k8s-lab/</code> | Kubespray Ansible inventory and group variables |
-| <code>scripts/rebuild/prepare-omarchy-host.sh</code> | Omarchy KVM/libvirt/UFW, kubectl, Helm, and Podman host preparation with filesystem and pool safety checks |
+| <code>scripts/rebuild/backup-before-omarchy.sh</code> | Require stopped VMs, copy the lab filesystem to a separate physical disk, and verify contents/backing chains |
+| <code>scripts/rebuild/prepare-omarchy-host.sh</code> | Omarchy KVM/libvirt/UFW, kubectl, Helm, Podman, and rsync host preparation with filesystem and pool safety checks |
 | <code>scripts/rebuild/create-vms.sh</code> | Create three Ubuntu cloud-init VMs from the SHA-256-pinned cloud image; create blank worker data disks |
 | <code>scripts/rebuild/prepare-kubespray-controller.sh</code> | Set up pinned Kubespray, Python 3.12, and hash-locked dependencies |
 | <code>scripts/rebuild/wait-for-cloud-init.sh</code> | Wait for SSH and cloud-init completion on all three Ubuntu guests |

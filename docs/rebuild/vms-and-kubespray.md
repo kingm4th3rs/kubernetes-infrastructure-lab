@@ -45,40 +45,35 @@ The script:
 - Creates three independent 40 GiB QCOW2 root overlays backed by the shared base image.
 - Generates unique cloud-init metadata and seed ISOs for the `ubuntu` account.
 - Adds DHCP reservations for the three known node IPs and fixed MAC addresses.
-- Attaches one blank 20 GiB data disk to each worker as `/dev/vdb`.
+- Attaches a blank 30 GiB unused disk as `/dev/vdb` and a blank 20 GiB LINSTOR candidate as `/dev/vdc` to each worker, preserving the device order required by the committed Piraeus values.
 - Creates UEFI guests with 2 vCPU and 4 GiB RAM, then enables VM autostart.
 
 It refuses to overwrite existing VM domains or destination disks. If it stops part-way through, inspect the created files and libvirt domains before rerunning; it does not automatically delete partial state.
 
 The cloud-init configuration disables password SSH and installs the public key you selected. It grants the lab's `ubuntu` account passwordless sudo for Ansible automation. Treat these guests as a private lab network and do not expose SSH to untrusted networks.
 
-The worker `/dev/vdb` disks are blank and unformatted. The VM script does not run `wipefs`, `pvcreate`, `vgcreate`, or `mkfs`. Initialise those devices only in the storage phase after confirming that they are the new disks and deciding whether to restore or discard previous data.
+The worker `/dev/vdb` disks are blank, unused 30 GiB devices; `/dev/vdc` is the blank 20 GiB LINSTOR candidate. The VM script does not run `wipefs`, `pvcreate`, `vgcreate`, or `mkfs`. Only initialize `/dev/vdc` during the fresh-storage path after verifying the device serial and deciding that no prior storage needs restoration.
 
-## 3. Kubespray control environment on Arch
+## 3. Prepare the Kubespray control environment on Omarchy
 
-Kubespray v2.32.0 requires Ansible 12 / ansible-core 2.19.x. Create a dedicated environment with Python 3.12 using `uv`:
+Run the repository helper:
 
 ```bash
-sudo pacman -S --needed uv git
-
-mkdir -p /mnt/k8s-lab/automation
-git clone --branch v2.32.0 --depth 1 \
-  https://github.com/kubernetes-sigs/kubespray.git \
-  /mnt/k8s-lab/automation/kubespray
-
-uv python install 3.12
-uv venv --python 3.12 \
-  /mnt/k8s-lab/automation/kubespray-venv
-
-uv pip install \
-  --python /mnt/k8s-lab/automation/kubespray-venv/bin/python \
-  -r /mnt/k8s-lab/automation/kubespray/requirements.txt
-
-/mnt/k8s-lab/automation/kubespray-venv/bin/ansible --version
-/mnt/k8s-lab/automation/kubespray-venv/bin/ansible-playbook --version
+cd /mnt/k8s-lab/kubernetes-infrastructure-lab
+bash scripts/rebuild/prepare-kubespray-controller.sh
 ```
 
-Do not use a globally installed Ansible package from the Arch host. The Kubespray release's requirements are the source of truth for the controller dependencies.
+The helper checks out the exact `v2.32.0` tag, provisions Python 3.12 with `uv`, creates the dedicated virtual environment, generates a hash-checked dependency lock on first run, and synchronizes the environment from that lock on later runs.
+
+Verify the controller binaries:
+
+```bash
+/mnt/k8s-lab/automation/kubespray-venv/bin/ansible --version
+/mnt/k8s-lab/automation/kubespray-venv/bin/ansible-playbook --version
+sha256sum /mnt/k8s-lab/automation/kubespray-requirements-v2.32.0.lock
+```
+
+Do not install Kubespray's Ansible requirements into Omarchy's system Python. Back up the lock file with the Kubespray checkout and inventory.
 
 ## 4. Prepare and test SSH
 
@@ -93,10 +88,7 @@ ssh ubuntu@192.168.122.22
 Before testing Ansible, verify that cloud-init completed successfully on every guest:
 
 ```bash
-for ip in 192.168.122.11 192.168.122.21 192.168.122.22; do
-  echo "========== $ip cloud-init =========="
-  ssh ubuntu@"$ip" 'cloud-init status --wait --long'
-done
+bash scripts/rebuild/wait-for-cloud-init.sh
 ```
 
 Then test the inventory:

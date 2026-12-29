@@ -5,6 +5,8 @@ This guide records the preparation work completed before the first Kubespray Kub
 For the detailed VM and guest record, see [Virtualization and node bootstrap](virtualization-and-node-bootstrap.md). For the actual Kubernetes installation and the later Calico-to-Cilium migration, see [Kubespray and Kubernetes deployment](kubespray-and-kubernetes-deployment.md).
 
 > Historical details are evidence-based. Some exact interactive installer choices, complete original virt-install command lines, guest network configuration, and the original Ansible error output were not retained. The guide distinguishes the verified resulting configuration from details that are not remembered.
+>
+> **Historical procedure only:** the manual control-plane installation below describes the old build. Do not repeat that mixed provisioning method for a fresh rebuild. The current Ryoku rebuild creates all three guests from the same verified Ubuntu Noble cloud image and initializes each one with its own cloud-init seed. Start a new build with [REBUILD.md](../REBUILD.md).
 
 ## 1. Host and virtualization environment
 

@@ -27,7 +27,7 @@ Each frontend uses an Nginx ConfigMap to proxy `/api/` to its matching API Servi
 The commands below assume:
 
 - A working Kubernetes cluster and a working `kubectl` context.
-- Helm 3, Docker Buildx, and access to a container registry that the Kubernetes nodes can pull from.
+- Helm 4 (the Omarchy host bootstrap installs the current Arch package), Podman, and access to a container registry that the Kubernetes nodes can pull from.
 - A running PostgreSQL/Patroni service named `postgres-primary` in namespace `databases`.
 - The two PostgreSQL databases and roles described in [Database preparation](#5-prepare-postgresql).
 - A working Redis Sentinel service at `redis-ha.databases.svc.cluster.local:26379`, with master set `mymaster`.
@@ -72,32 +72,41 @@ Set your registry namespace (example: GitHub Container Registry):
 export REGISTRY="ghcr.io/YOUR-LOWERCASE-GITHUB-OWNER"
 ~~~
 
-Authenticate to the registry using your normal registry credentials. Do not put a token in this document or in the repository.
+Authenticate to the registry using your normal registry credentials. On the Omarchy host, use the rootful Podman context consistently for login, build, and push. Do not put a token in this document or in the repository:
+
+~~~bash
+sudo podman login ghcr.io
+~~~
 
 Build and push the four images from their respective build contexts:
 
 ~~~bash
 # Django API
-docker buildx build --platform linux/amd64 \
+sudo podman build --platform linux/amd64 \
   -t "${REGISTRY}/employee-django:1.0.1" \
-  --push projects/employee-management-benchmark/backend/django
+  projects/employee-management-benchmark/backend/django
+sudo podman push "${REGISTRY}/employee-django:1.0.1"
 
 # Go API
-docker buildx build --platform linux/amd64 \
+sudo podman build --platform linux/amd64 \
   -t "${REGISTRY}/employee-go:1.0.1" \
-  --push projects/employee-management-benchmark/backend/go
+  projects/employee-management-benchmark/backend/go
+sudo podman push "${REGISTRY}/employee-go:1.0.1"
 
 # Shared React frontend, built with a same-origin API base URL.
 # The Helm Nginx ConfigMaps route /api/ to the matching backend Service.
-docker buildx build --platform linux/amd64 \
+sudo podman build --platform linux/amd64 \
   --build-arg VITE_API_BASE_URL=/ \
   -t "${REGISTRY}/employee-django-frontend:1.0.1" \
-  --push projects/employee-management-benchmark/frontend
+  projects/employee-management-benchmark/frontend
+sudo podman push "${REGISTRY}/employee-django-frontend:1.0.1"
 
-docker buildx build --platform linux/amd64 \
+sudo podman build --platform linux/amd64 \
   --build-arg VITE_API_BASE_URL=/ \
   -t "${REGISTRY}/employee-go-frontend:1.0.1" \
-  --push projects/employee-management-benchmark/frontend
+  projects/employee-management-benchmark/frontend
+sudo podman push "${REGISTRY}/employee-go-frontend:1.0.1"
+sudo podman push "${REGISTRY}/employee-django-frontend:1.0.1"
 ~~~
 
 The two frontend images use the same source and build configuration; separate image names are used because the chart deploys two independent frontend entry points.

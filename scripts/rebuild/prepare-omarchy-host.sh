@@ -15,10 +15,10 @@ command -v pacman >/dev/null 2>&1 || die "This script requires an Arch-based Oma
 command -v systemctl >/dev/null 2>&1 || die "systemd is required."
 command -v omarchy >/dev/null 2>&1 || die "The Omarchy CLI was not found. Confirm this is an Omarchy installation."
 
-echo "========== OMARCHY UPDATE CHANNEL =========="
-omarchy channel current
+echo "========== OMARCHY UPDATE PREREQUISITE =========="
 echo "Update Omarchy through the supported Omarchy workflow before continuing:"
 echo "  omarchy update"
+echo "The host bootstrap will not perform a system upgrade for you."
 echo
 
 echo "========== PRESERVE THE LAB FILESYSTEM =========="
@@ -58,10 +58,11 @@ if systemctl is-active --quiet libvirtd.service; then
     die "The legacy libvirtd.service is active. Stop and review the libvirt mode before enabling modular virtqemud/virtnetworkd services; do not mix both modes."
 fi
 sudo systemctl enable --now \
-    virtqemud.socket virtqemud.service \
-    virtnetworkd.socket virtnetworkd.service \
-    virtstoraged.socket virtstoraged.service \
-    virtlogd.socket virtlockd.socket
+    virtqemud.socket \
+    virtnetworkd.socket \
+    virtstoraged.socket \
+    virtlogd.socket \
+    virtlockd.socket
 
 echo
 echo "========== CHECK KVM =========="
@@ -111,6 +112,13 @@ sudo virsh -c qemu:///system pool-autostart "$POOL_NAME"
 if ! sudo virsh -c qemu:///system pool-info "$POOL_NAME" | grep -q "State:.*running"; then
     sudo virsh -c qemu:///system pool-start "$POOL_NAME"
 fi
+
+echo
+echo "========== ALLOW QEMU TO TRAVERSE THE LAB MOUNT =========="
+# System libvirt may run QEMU under a restricted account. It needs search/execute
+# permission on every parent directory, even when it dynamically adjusts image-file ownership.
+# This does not grant directory listing or write permission to other users.
+sudo chmod o+x /mnt "$LAB_ROOT"
 
 echo
 echo "========== HOST PREPARATION RESULT =========="

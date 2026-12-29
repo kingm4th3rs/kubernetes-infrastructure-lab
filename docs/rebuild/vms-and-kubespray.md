@@ -16,7 +16,7 @@ The libvirt network must be `192.168.122.0/24` with gateway `192.168.122.1`. Kee
 
 ## 2. Guest OS provisioning approach
 
-For the new rebuild, use the Ubuntu Noble cloud image for all three nodes, including the control plane. This is a deliberate improvement over the historical build, where the control-plane OS was installed manually and only the workers were created from a common cloud image.
+For the new rebuild, **all three nodes must boot from the same verified Ubuntu Noble cloud image, including the control plane**. Do not use an Ubuntu Server installer ISO or install the control-plane OS interactively. The image contains the base Ubuntu operating system; cloud-init is the first-boot provisioning mechanism that applies each VM's hostname, unique instance identity, SSH access, account, packages, and guest-agent setup. This is a deliberate improvement over the historical build, where the control-plane OS was installed manually and only the workers used cloud-init.
 
 Use a unique cloud-init instance ID and hostname for each VM. Create one seed ISO per VM. Inject the user's public SSH key; never store a private key or plaintext password in the repository.
 
@@ -90,6 +90,15 @@ ssh ubuntu@192.168.122.21
 ssh ubuntu@192.168.122.22
 ```
 
+Before testing Ansible, verify that cloud-init completed successfully on every guest:
+
+```bash
+for ip in 192.168.122.11 192.168.122.21 192.168.122.22; do
+  echo "========== $ip cloud-init =========="
+  ssh ubuntu@"$ip" 'cloud-init status --wait --long'
+done
+```
+
 Then test the inventory:
 
 ```bash
@@ -99,7 +108,7 @@ ansible -i /mnt/k8s-lab/kubernetes-infrastructure-lab/inventory/k8s-lab/inventor
   all -m ping
 ```
 
-Fix SSH, hostname, network, or sudo issues before deployment. Do not work around a failed ping by changing the inventory to an address that has not been verified.
+Fix SSH, cloud-init, hostname, network, or sudo issues before deployment. Do not work around a failed ping by changing the inventory to an address that has not been verified.
 
 ## 5. Validate and deploy
 

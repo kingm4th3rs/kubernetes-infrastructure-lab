@@ -26,6 +26,26 @@ The image is pinned to Canonical's dated Noble daily snapshot `20261215`, not th
 
 Keep the VM operating-system disks separate from worker data disks. The data disks used for LINSTOR must be deliberately initialized or restored; do not treat an old LINSTOR/DRBD disk as a blank volume.
 
+### Prepare a host SSH key after installing Omarchy
+
+The previous Ubuntu host's home directory is not included in the lab-filesystem backup. Create a new key pair on Omarchy (or securely restore your previous private key from a protected backup). Do not place the private key in the repository or on an unencrypted shared backup disk.
+
+```bash
+install -d -m 0700 "$HOME/.ssh"
+ssh-keygen -t ed25519 -a 100 \
+  -f "$HOME/.ssh/id_ed25519" \
+  -C "k8s-lab-omarchy"
+
+eval "$(ssh-agent -s)"
+ssh-add "$HOME/.ssh/id_ed25519"
+
+chmod 0600 "$HOME/.ssh/id_ed25519"
+chmod 0644 "$HOME/.ssh/id_ed25519.pub"
+ssh-keygen -lf "$HOME/.ssh/id_ed25519.pub"
+```
+
+Use a passphrase and keep the key loaded in the SSH agent when running the VM wait script and Ansible. The cloud-init VM bootstrap copies only the public key into the three guests.
+
 ### Create the new VMs
 
 After the host preparation script has configured the `k8s-lab` libvirt pool and the default NAT network is active, create the fresh guests from the repository:

@@ -68,6 +68,7 @@ expected = {
     "cilium_kube_proxy_replacement": True,
     "cilium_dns_proxy_enable_transparent_mode": False,
     "enable_nodelocaldns": True,
+    "metrics_server_enabled": True,
     "cilium_enable_hubble": True,
     "cilium_hubble_install": True,
     "cilium_hubble_tls_generate": True,

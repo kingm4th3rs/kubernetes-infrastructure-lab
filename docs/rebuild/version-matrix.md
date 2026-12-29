@@ -36,6 +36,7 @@ The inventory enables:
 - Cilium kube-proxy replacement; kube-proxy is not installed.
 - Hubble, Relay, and UI with generated TLS certificates.
 - Hubble metrics disabled by default to reduce background overhead during performance tests.
+- Metrics Server enabled for node/pod resource inspection and `kubectl top`.
 - BGP, L2 announcements, and transparent DNS proxy disabled.
 - NodeLocalDNS retained.
 

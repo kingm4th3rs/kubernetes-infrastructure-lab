@@ -2,7 +2,7 @@
 
 This guide is the entry point for deploying **WorkSync**, the employee-management application, into a Kubernetes cluster that already has the required data services.
 
-> **Scope:** this is an application deployment quick start, not a one-command rebuild of the entire homelab. The current repository contains detailed records for the platform, but parts of the bootstrap configuration are historical and must not be applied unchanged. Read [Fresh-cluster and configuration warnings](#12-fresh-cluster-and-configuration-warnings) before attempting a new cluster build.
+> **Scope:** this is an application deployment quick start, not a host or Kubernetes rebuild. For a clean Ryoku/Arch host and a fresh Cilium-first cluster, use [REBUILD.md](REBUILD.md). Read [Fresh-cluster and configuration warnings](#12-fresh-cluster-and-configuration-warnings) before using this application guide with a new cluster.
 
 ## 1. What you will deploy
 

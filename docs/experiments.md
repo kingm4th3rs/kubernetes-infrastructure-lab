@@ -8,7 +8,7 @@ The aim of these experiments was to learn how alternative infrastructure compone
 
 ### Calico: original CNI
 
-Calico was the original network plugin installed as part of the Kubespray bootstrap. The first employee-management application benchmark campaign used Calico. The Kubespray inventory still contains historical Calico-related settings, including the earlier pod CIDR and an IPVS kube-proxy configuration.
+Calico was the original network plugin installed as part of the Kubespray bootstrap. The first employee-management application benchmark campaign used Calico. The historical Calico variables are preserved under `inventory/archive/network-plugins/`; the active Kubespray inventory now selects Cilium for fresh rebuilds. The old Calico pod CIDR and IPVS configuration remain experiment history only.
 
 The Calico benchmark results remain archived under the employee-management benchmark project.
 

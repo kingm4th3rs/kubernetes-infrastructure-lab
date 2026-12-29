@@ -372,7 +372,7 @@ kube_pods_subnet: 10.233.64.0/18
 kube_network_node_prefix: 24
 ~~~
 
-These are the original bootstrap settings. The cluster was later migrated to Cilium and a different Pod CIDR. The checked-in inventory still describes the original Calico setup and must not be mistaken for a complete current Cilium rebuild configuration.
+These were the original Calico bootstrap settings. The new rebuild inventory instead selects Cilium, uses the `10.234.0.0/16` Pod pool, and enables kube-proxy replacement. See [REBUILD.md](../REBUILD.md) for the fresh-cluster target; this historical preparation record is not itself the new build procedure.
 
 The initial Kubespray add-on configuration deliberately disabled Helm, Metrics Server, Local Path Provisioner, Local Volume Provisioner, cert-manager, MetalLB, Argo CD, and kube-vip. These components were treated as separate platform tasks after initial Kubernetes bootstrap.
 

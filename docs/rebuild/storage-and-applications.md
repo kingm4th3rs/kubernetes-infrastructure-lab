@@ -15,13 +15,14 @@ Do not mix the two procedures. A disk with old LVM, DRBD, or LINSTOR metadata mu
 
 Use [Persistent storage with Piraeus, LINSTOR, and DRBD](../persistent-storage-piraeus-linstor-drbd.md) for the design and operational checks.
 
-The new VM provisioner attaches one blank 20 GiB `/dev/vdb` disk to each worker. This is a fresh rebuild layout and differs from the old workers, which used `/dev/vdc` for LINSTOR and retained an unused `openebs-vg` on `/dev/vdb`. Do not copy the old device names into the new cluster without checking `lsblk` inside each guest.
+The new VM provisioner preserves the storage device order used by the existing Piraeus values: one blank 30 GiB unused `/dev/vdb` disk and one blank 20 GiB `/dev/vdc` LINSTOR candidate on each worker. The new `/dev/vdb` is intentionally blank; the historical `openebs-vg` signature is not recreated. The Piraeus values expect an LVM volume group named `linstor_vg` and thin pool `thinpool` on `/dev/vdc`. Verify serials and guest-visible layout before initializing any disk.
 
 Before touching a worker data disk, inspect it:
 
 ```bash
 lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,SERIAL
 sudo wipefs -n /dev/vdb
+sudo wipefs -n /dev/vdc
 sudo pvs
 sudo vgs
 sudo lvs
@@ -65,7 +66,7 @@ The GitHub Actions Kind workflow tests application deployment against disposable
 
 Do not compare new benchmark results directly with the historical campaigns without recording the new versions and host conditions. At minimum, record:
 
-- Ryoku release and Linux kernel.
+- Omarchy release and Linux kernel.
 - VM CPU/memory/disk settings.
 - Kubespray tag, Kubernetes, containerd, and Cilium versions.
 - Cilium configuration and Hubble settings.

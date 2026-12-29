@@ -22,7 +22,7 @@ Use a unique cloud-init instance ID and hostname for each VM. Create one seed IS
 
 The cloud-init user should be `ubuntu`, matching `inventory/k8s-lab/inventory.ini`. Give that user the required sudo/become access. If passwordless sudo is not used, deploy with `ASK_BECOME_PASS=1`.
 
-The base image and its checksum should be fetched from Canonical's official Ubuntu cloud-images location. Verify the downloaded image against the published checksum file before creating overlays.
+The image is pinned to Canonical's dated Noble daily snapshot `20261215`, not the moving `current` alias. The checked-in lock file `scripts/rebuild/ubuntu-cloud-image.lock` records the immutable image URL, SHA-256, and observed build hint. The expected image digest is `8b30889c4dd7210ebb9a875fb57ea0a678064afcbeea2c73fc921352dacf8757`. The VM script also verifies the checksum published beside that dated image before creating overlays.
 
 Keep the VM operating-system disks separate from worker data disks. The data disks used for LINSTOR must be deliberately initialized or restored; do not treat an old LINSTOR/DRBD disk as a blank volume.
 
@@ -40,7 +40,7 @@ SSH_PUBLIC_KEY_FILE="$HOME/.ssh/id_ed25519.pub" \
 
 The script:
 
-- Downloads the Ubuntu Noble cloud image only when the pinned base image is not already present. It verifies the download against both Canonical's published `SHA256SUMS` and the checked-in digest in `scripts/rebuild/ubuntu-cloud-image.lock`; a changed upstream image causes a safe failure until the lock is deliberately updated.
+- Downloads the Canonical Noble `20261215` cloud image only when the pinned base image is not already present. It verifies the download against both Canonical's published `SHA256SUMS` and the checked-in digest in `scripts/rebuild/ubuntu-cloud-image.lock`; a changed upstream image causes a safe failure until the lock is deliberately updated.
 - Saves the image checksum and source URL beside the base image.
 - Creates three independent 40 GiB QCOW2 root overlays backed by the shared base image.
 - Generates unique cloud-init metadata and seed ISOs for the `ubuntu` account.

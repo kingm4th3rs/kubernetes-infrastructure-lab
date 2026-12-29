@@ -48,8 +48,9 @@ data:
       pg_hba:
       - local all all peer
       - host all all 127.0.0.1/32 scram-sha-256
-      - host all all 10.233.64.0/18 scram-sha-256
-      - host replication replicator 10.233.64.0/18 scram-sha-256
+      - host replication replicator 127.0.0.1/32 scram-sha-256
+      - host all all 10.234.0.0/16 scram-sha-256
+      - host replication replicator 10.234.0.0/16 scram-sha-256
     postgresql:
       listen: 0.0.0.0:5432
       data_dir: /var/lib/postgresql/18/docker

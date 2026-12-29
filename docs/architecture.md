@@ -74,7 +74,7 @@ Kubespray and Ansible are used to prepare the Ubuntu nodes and install Kubernete
 
 The captured software versions are Kubernetes v1.36.4 and containerd 2.3.8.
 
-The repository scripts provide a starting point for deployment and verification. The inventory is especially important to read carefully: it retains the original Calico selection and IPVS kube-proxy setting, while the cluster has since been migrated to Cilium.
+The repository now provides a Cilium-first inventory for fresh rebuilds, with kube-proxy replacement enabled. Historical Calico/Kube-OVN/Flannel/Kube-Router variables are archived outside the active Ansible `group_vars` tree so they cannot be loaded into the Cilium profile accidentally.
 
 ## 4. Networking: Calico first, Cilium now
 

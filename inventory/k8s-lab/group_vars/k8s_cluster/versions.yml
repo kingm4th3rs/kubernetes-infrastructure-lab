@@ -1,0 +1,6 @@
+---
+# Compatibility pins for the reproducible rebuild profile.
+# Kubespray v2.32.0's kubelet checksum catalogue tops out at Kubernetes 1.36.4.
+# Cilium 1.20.6 E2E-tests Kubernetes 1.33 through 1.36.
+kube_version: "1.36.4"
+cilium_version: "1.20.6"

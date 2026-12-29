@@ -1,0 +1,14 @@
+apiVersion: cilium.io/v2
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: k8s-lab-loadbalancers
+spec:
+  serviceSelector:
+    matchLabels: {}
+  nodeSelector:
+    matchLabels:
+      kubernetes.io/os: linux
+  interfaces:
+    - enp1s0
+  externalIPs: true
+  loadBalancerIPs: true

@@ -1,0 +1,9 @@
+# Ubuntu Noble amd64 cloud-image lock.
+# SHA-256 obtained from Canonical's official SHA256SUMS on 2026-12-29.
+# When intentionally updating the guest image, verify the new digest from Canonical,
+# update this file, and commit it with the rebuild script changes.
+UBUNTU_IMAGE_URL="https://cloud-images.ubuntu.com/noble/20261215/noble-server-cloudimg-amd64.img"
+UBUNTU_SUMS_URL="https://cloud-images.ubuntu.com/noble/20261215/SHA256SUMS"
+UBUNTU_IMAGE_SHA256="8b30889c4dd7210ebb9a875fb57ea0a678064afcbeea2c73fc921352dacf8757"
+UBUNTU_IMAGE_OBSERVED_DATE="2026-12-29"
+UBUNTU_IMAGE_BUILD_HINT="daily.20261213.20261215"

@@ -2,13 +2,17 @@
 
 A hands-on Kubernetes infrastructure and application-performance lab built on local KVM/QEMU virtual machines. The project covers VM provisioning, Kubernetes with Kubespray, Calico-to-Cilium migration, eBPF networking, persistent storage, PostgreSQL and Redis high availability, observability, and application benchmarking.
 
-This repository contains both the **current environment** and **artifacts from earlier experiments**. A manifest existing in Git does not prove that the corresponding component is currently installed.
+This repository contains a dated record of the **previous live environment**, a new **Omarchy + Cilium-first rebuild profile**, and artifacts from earlier experiments. A manifest existing in Git does not prove that the corresponding component is currently installed.
 
 > **State snapshot: 22 December 2026.** Runtime details below are based on cluster output captured on that date. Refresh the live cluster before treating a snapshot as an operational runbook.
 
 ## Start here
 
-New to the repository? Begin with the [Quick Start](QUICKSTART.md). It walks through deploying the WorkSync application to an existing Kubernetes cluster, including image builds, required Secrets, PostgreSQL roles/databases, schema initialization, Helm installation, and verification.
+**Rebuilding the lab on Omarchy?** Start with the [Full Rebuild Guide](REBUILD.md). It covers the safe host migration, KVM/libvirt preparation, Ubuntu VM recreation, the pinned Kubespray/Cilium profile, and the separate restore-or-fresh-data decisions for LINSTOR, PostgreSQL, Redis, and WorkSync.
+
+The target rebuild configuration is kept separately from the dated runtime evidence. See the [version matrix](docs/rebuild/version-matrix.md), [Omarchy host preparation](docs/rebuild/host-omarchy.md), and [VM/Kubespray guide](docs/rebuild/vms-and-kubespray.md).
+
+New to the application? Begin with the [Quick Start](QUICKSTART.md). It walks through deploying the WorkSync application to an existing Kubernetes cluster, including image builds, required Secrets, PostgreSQL roles/databases, schema initialization, Helm installation, and verification.
 
 The Quick Start is intentionally scoped to the application layer. It is **not** a clean-host, one-command rebuild of the entire infrastructure; review its fresh-cluster warnings before using the historical Kubespray or Patroni configuration.
 
@@ -20,9 +24,10 @@ The repository also runs a [disposable Kind deployment smoke test](.github/workf
 The lab is designed as a practical learning environment. It explores how the infrastructure layers fit together rather than treating Kubernetes as a black box:
 
 - Create and configure Ubuntu VMs on KVM/QEMU/libvirt.
-- Use a manually installed control-plane OS and cloud-init to provision workers from a common base image.
+- Historical build: the control-plane OS was installed manually, while both workers were provisioned from a common Ubuntu cloud image with cloud-init.
+- New Omarchy rebuild: provision the control plane and both workers from one SHA-256-pinned Canonical Ubuntu Noble `20261215` cloud-image snapshot, using a separate cloud-init identity and seed for every VM.
 - Install Kubernetes with Kubespray and Ansible.
-- Start with Calico, benchmark it, migrate to Cilium, and benchmark again.
+- Historical networking campaign: install Calico, benchmark it, migrate to Cilium, and benchmark again. The new rebuild starts with Cilium directly.
 - Explore Cilium VXLAN routing, eBPF service handling, kube-proxy replacement, Hubble, and network-flow troubleshooting.
 - Provide persistent volumes using Piraeus Operator and LINSTOR.
 - Run PostgreSQL with Patroni and Redis with Sentinel.
@@ -30,7 +35,7 @@ The lab is designed as a practical learning environment. It explores how the inf
 - Deploy equivalent employee-management backends implemented in Django and Go.
 - Use k6 to compare application behaviour with different load profiles and cache settings.
 
-## Current environment
+## Recorded environment snapshot (22 December 2026)
 
 | Layer | Current configuration |
 |---|---|
@@ -71,7 +76,11 @@ See [Lab environment](docs/environment.md) for software versions, platform relea
 
 ### VM provisioning
 
-The control-plane OS was installed manually. The worker VMs were created from one common Ubuntu base image and initialized with cloud-init. The addressing convention reserves 192.168.122.11–20 for control-plane nodes and assigns worker nodes from 192.168.122.21 upward.
+**Previous build (historical):** the control-plane OS was installed manually. The worker VMs were created from one common Ubuntu base image and initialized with cloud-init. This describes the earlier environment, not the new rebuild procedure.
+
+**New Omarchy rebuild:** the control plane and both workers must all use the same SHA-256-pinned Canonical Ubuntu Noble `20261215` cloud-image snapshot. Each VM receives its own QCOW2 root overlay, unique cloud-init instance identity, hostname, and seed ISO. Cloud-init performs first-boot guest initialization for all three VMs; no guest OS is installed interactively from an Ubuntu Server installer ISO. The implementation is in [`scripts/rebuild/create-vms.sh`](scripts/rebuild/create-vms.sh), and the steps are described in [the rebuild guide](REBUILD.md).
+
+The addressing convention reserves 192.168.122.11–20 for control-plane nodes and assigns worker nodes from 192.168.122.21 onward.
 
 ### Calico and Cilium
 
@@ -79,7 +88,7 @@ Calico was initially installed through Kubespray and used for the first applicat
 
 The live cluster currently uses Cilium 1.20.2, VXLAN tunnel routing, cluster-pool IPAM, and kube-proxy replacement. Hubble and its Relay/UI components are enabled in the current environment. Hubble was temporarily disabled during benchmark runs to reduce observability overhead, then enabled again afterwards.
 
-The Kubespray inventory still contains parts of the original Calico/IPVS setup. It is historical provisioning configuration and must not be read as a complete description of the live Cilium configuration.
+The previous installation began with Calico/IPVS and was later migrated to Cilium. That is migration history, not the new rebuild sequence. The new rebuild profile selects Cilium from the first Kubespray deployment. Omarchy is the immediate host target; use [REBUILD.md](REBUILD.md) for the operational sequence.
 
 ### Storage and data services
 
@@ -106,7 +115,10 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 
 | Path | Purpose |
 |---|---|
-| <code>QUICKSTART.md</code> | Start-to-finish WorkSync application deployment on an existing Kubernetes platform |\n| <code>docs/environment.md</code> | VM provisioning, network plan, versions, current components, and caveats |
+| <code>REBUILD.md</code> | Omarchy host, KVM/libvirt, Ubuntu VM, Cilium-first Kubernetes, storage, database, and app rebuild sequence |
+| <code>docs/rebuild/</code> | Omarchy host preparation, version matrix, VM/Kubespray, storage, and application rebuild guides |
+| <code>QUICKSTART.md</code> | Start-to-finish WorkSync application deployment on an existing Kubernetes platform |
+| <code>docs/environment.md</code> | VM provisioning, network plan, versions, current components, and caveats |
 | <code>docs/pre-kubernetes-host-and-vm-preparation.md</code> | Chronological host, VM, cloud-init, Ubuntu, Ansible, and pre-Kubespray checklist |
 | <code>docs/virtualization-and-node-bootstrap.md</code> | Detailed KVM/libvirt VM creation, cloud-init, and Ubuntu node preparation |
 | <code>docs/kubespray-and-kubernetes-deployment.md</code> | Ansible inventory, Kubespray configuration, Kubernetes bootstrap, and CNI transition |
@@ -120,7 +132,14 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 | <code>docs/operations-and-recovery.md</code> | Routine operations, troubleshooting, backup inventory, recovery boundaries and untested recovery scenarios |
 | <code>docs/documentation-completeness.md</code> | Documentation coverage, evidence labels, historical gaps and recovery test register |
 | <code>inventory/k8s-lab/</code> | Kubespray Ansible inventory and group variables |
-| <code>scripts/deploy-cluster.sh</code> | Kubespray cluster deployment helper |
+| <code>scripts/rebuild/backup-before-omarchy.sh</code> | Require stopped VMs, copy the lab filesystem to a separate physical disk, and verify contents/backing chains |
+| <code>scripts/rebuild/prepare-omarchy-host.sh</code> | Omarchy KVM/libvirt/UFW, kubectl, Helm, Podman, and rsync host preparation with filesystem and pool safety checks |
+| <code>scripts/rebuild/create-vms.sh</code> | Create three Ubuntu cloud-init VMs from the SHA-256-pinned cloud image; create blank worker data disks |
+| <code>scripts/rebuild/prepare-kubespray-controller.sh</code> | Set up pinned Kubespray, Python 3.12, and hash-locked dependencies |
+| <code>scripts/rebuild/wait-for-cloud-init.sh</code> | Wait for SSH and cloud-init completion on all three Ubuntu guests |
+| <code>scripts/test-cilium-connectivity.sh</code> | Verify cross-node Pod-IP traffic and Cilium Service/DNS connectivity |
+| <code>scripts/validate-infrastructure-config.sh</code> | Validate Kubespray inventory values and playbook syntax |
+| <code>scripts/deploy-cluster.sh</code> | Version-pinned Kubespray Cilium-first cluster deployment helper |
 | <code>scripts/verify-cluster.sh</code> | Cluster verification helper |
 | <code>manifests/storage/</code> | LINSTOR and previous OpenEBS storage configurations |
 | <code>manifests/databases/</code> | Patroni, CNPG, Redis Sentinel, and Redis Cluster manifests/values |
@@ -156,7 +175,7 @@ kubectl get pods -n kube-system | grep -E 'cilium|hubble'
 
 ## Current-state caveats
 
-- Cilium is the live CNI. The checked-in Kubespray inventory still contains the original Calico selection and IPVS proxy setting.
+- The 22 December runtime snapshot used Cilium 1.20.2. The new rebuild profile separately pins Cilium 1.20.6 with Kubernetes 1.36.4; it is intended for a fresh cluster, not as an in-place upgrade of the historical runtime.
 - CloudNativePG and OpenEBS were previously installed/tested, but are absent from the captured live cluster.
 - Redis Cluster was previously installed/tested, but is not running now. Six PVCs with Redis Cluster naming remain Bound because the LINSTOR StorageClass uses a Retain policy.
 - The latest Patroni snapshot showed patroni-0 as Leader on Worker 02 and patroni-1 as Replica on Worker 01. patroni-1 was Running but not Ready (0/1). Patroni reported zero replication lag, while earlier logs showed a local replication-authentication error. These are separate signals and require further diagnosis.

@@ -2,6 +2,8 @@
 
 This guide records how the lab VMs were created and prepared before Kubespray installed Kubernetes. It is based on the repository configuration and the uploaded host command history. Passwords, private keys, tokens, populated Kubernetes Secrets, and other security material are intentionally excluded. For the full chronological preparation sequence and final pre-install checklist, see [Before Kubernetes: host, VM, and node preparation](pre-kubernetes-host-and-vm-preparation.md).
 
+> **Historical procedure:** this page describes the original build, including its manually installed control-plane VM and cloud-init workers. It is not the provisioning method for the new rebuild. The new Omarchy path requires the control plane and both workers to boot from the same SHA-256-pinned Ubuntu Noble cloud image, each with a unique cloud-init seed. Follow [the current rebuild guide](../REBUILD.md) and [VM/Kubespray instructions](rebuild/vms-and-kubespray.md) for that workflow.
+
 ## 1. Host virtualization stack
 
 The lab uses KVM for hardware-assisted virtualization, QEMU to run guests, and libvirt to manage VM domains, storage, and networking. The host setup installed the KVM/libvirt packages, Virt Manager, OVMF for UEFI guests, and the utilities used to create and inspect disk images and VMs:

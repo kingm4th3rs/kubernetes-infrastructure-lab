@@ -5,6 +5,8 @@ This guide records the preparation work completed before the first Kubespray Kub
 For the detailed VM and guest record, see [Virtualization and node bootstrap](virtualization-and-node-bootstrap.md). For the actual Kubernetes installation and the later Calico-to-Cilium migration, see [Kubespray and Kubernetes deployment](kubespray-and-kubernetes-deployment.md).
 
 > Historical details are evidence-based. Some exact interactive installer choices, complete original virt-install command lines, guest network configuration, and the original Ansible error output were not retained. The guide distinguishes the verified resulting configuration from details that are not remembered.
+>
+> **Historical procedure only:** the manual control-plane installation below describes the old build. Do not repeat that mixed provisioning method for a fresh rebuild. The new Omarchy rebuild creates all three guests from the same SHA-256-pinned Ubuntu Noble cloud image and initializes each one with its own cloud-init seed. Start a new build with [REBUILD.md](../REBUILD.md).
 
 ## 1. Host and virtualization environment
 
@@ -372,7 +374,7 @@ kube_pods_subnet: 10.233.64.0/18
 kube_network_node_prefix: 24
 ~~~
 
-These are the original bootstrap settings. The cluster was later migrated to Cilium and a different Pod CIDR. The checked-in inventory still describes the original Calico setup and must not be mistaken for a complete current Cilium rebuild configuration.
+These were the original Calico bootstrap settings. The new rebuild inventory instead selects Cilium, uses the `10.234.0.0/16` Pod pool, and enables kube-proxy replacement. See [REBUILD.md](../REBUILD.md) for the fresh-cluster target; this historical preparation record is not itself the new build procedure.
 
 The initial Kubespray add-on configuration deliberately disabled Helm, Metrics Server, Local Path Provisioner, Local Volume Provisioner, cert-manager, MetalLB, Argo CD, and kube-vip. These components were treated as separate platform tasks after initial Kubernetes bootstrap.
 

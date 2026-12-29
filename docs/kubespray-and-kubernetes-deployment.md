@@ -2,7 +2,7 @@
 
 This guide explains how the lab's Ubuntu nodes were prepared, how Kubespray and Ansible were used to build the first Kubernetes cluster, how the inventory describes the cluster, and how the original Calico-based deployment later transitioned to Cilium.
 
-> **Historical reference:** the first successful Kubernetes deployment used Kubespray `v2.32.0` and Kubernetes `v1.36.4`. Current live-state checks described here were captured on 22 December 2026. The checked-in inventory still contains the original Calico/IPVS settings, while the live cluster uses Cilium. Do not treat the original inventory as a ready-to-run description of the current cluster without reviewing the CNI and kube-proxy settings.
+> **Historical reference:** this guide records the original Kubespray deployment and later Calico-to-Cilium transition. Runtime checks described here were captured on 22 December 2026. The repository now has a separate Cilium-first fresh-rebuild profile under `inventory/k8s-lab/` and `docs/rebuild/`; it is not an instruction to upgrade the previous live cluster in place. Start a clean rebuild with [REBUILD.md](../REBUILD.md).
 
 Passwords, private keys, kubeconfig contents, generated certificate keys, populated Kubernetes Secrets, and database contents are deliberately omitted. The backup directory contains credential-bearing and data-bearing artifacts; it is not a documentation source to publish wholesale. For the chronological preparation process up to the point before running `cluster.yml`, see [Before Kubernetes: host, VM, and node preparation](pre-kubernetes-host-and-vm-preparation.md).
 
@@ -220,7 +220,7 @@ inventory/k8s-lab/
     └── kube_control_plane.yml
 ~~~
 
-Kubespray also provides example variable files for other cloud providers and network plugins. The lab's inventory uses only the files that apply to this environment.
+Kubespray also provides example variable files for other network plugins. The active inventory keeps only the Cilium profile inside `group_vars`; alternative CNI examples are archived under `inventory/archive/network-plugins/` so Ansible does not merge their unrelated variables into the active inventory.
 
 ### 5.1 Ansible inventory groups
 
@@ -394,7 +394,7 @@ The current cluster also has a Helm release named `kubelet-csr-approver`, and th
 
 The first successful Kubespray deployment installed Kubernetes `v1.36.4`.
 
-The lab inventory does not define an explicit `kube_version` override. In the Kubespray `v2.32.0` source, the default expression derives the version from the first entry in the architecture-specific checksum map:
+At the time of the original deployment, the lab inventory did not define an explicit `kube_version` override. In Kubespray `v2.32.0`, the default expression derived the version from the first entry in the architecture-specific checksum map:
 
 ~~~yaml
 kube_version: "{{ (kubelet_checksums['amd64'] | dict2items)[0].key }}"
@@ -402,7 +402,7 @@ kube_version: "{{ (kubelet_checksums['amd64'] | dict2items)[0].key }}"
 
 For the AMD64 version map in that Kubespray tag, the first listed version is `1.36.4`. This explains the observed initial version without requiring a custom `kube_version` setting in the lab's inventory.
 
-The version is a property of the Kubespray tag and its defaults, not a guarantee that a later Kubespray release will choose the same Kubernetes version. For reproducibility, pin both the Kubespray tag and, when desired, an explicit Kubernetes version in the inventory.
+The original version was a property of the selected Kubespray tag and its defaults. The new rebuild profile now pins `kube_version: 1.36.4` explicitly in `inventory/k8s-lab/group_vars/k8s_cluster/versions.yml`; see [the rebuild version matrix](rebuild/version-matrix.md) for why this is selected instead of the newest upstream Kubernetes patch.
 
 The live cluster also reports Kubernetes v1.36.4 on the control-plane and both workers.
 
@@ -647,7 +647,7 @@ The node inspection on 22 December 2026 found the Cilium CNI configuration file 
 
 The kube-proxy component was removed during the Cilium transition because Cilium's kube-proxy replacement handles Kubernetes Service forwarding through its eBPF datapath. The old inventory value `kube_proxy_mode: ipvs` is therefore historical and must not be treated as the current datapath.
 
-**Important rebuild warning:** do not run the current checked-in inventory unchanged against the live cluster expecting it to preserve the current Cilium setup. It still selects Calico and IPVS. Review or create a clearly versioned inventory for the desired CNI before using Kubespray for future changes.
+**Important rebuild boundary:** the historical Calico install and in-place transition are described here for learning and audit purposes. The new checked-in inventory is Cilium-first and is intended for a fresh cluster. Do not run the fresh-cluster `cluster.yml` deployment against the previous live cluster as though it were an ordinary in-place update; preserve the previous state and use a deliberate migration or restore plan.
 
 The detailed eBPF datapath, VXLAN and IPAM design, kube-proxy replacement, Hubble components, migration backup, Helm inspection commands, and benchmark conditions are documented in [Cilium, eBPF, VXLAN, and Hubble](cilium-networking-and-hubble.md).
 
@@ -754,6 +754,6 @@ This cluster demonstrates several important infrastructure principles:
 5. **Distinguish bootstrap from platform services.** Installing Kubernetes first and adding Helm-managed services later makes their lifecycle and resource cost easier to understand.
 6. **Treat CNI changes as infrastructure migrations.** Calico-to-Cilium was not just a Helm release change: it affected pod addressing, service forwarding, node CNI files, and kube-proxy.
 7. **Keep snapshots and backups, but record what actually happened.** Creating a recovery point is different from restoring it. The pre-Kubespray snapshots were created, but the user did not restore them during the initial installation.
-8. **Do not confuse checked-in configuration with current runtime state.** The current inventory still describes Calico/IPVS, but the live cluster uses Cilium and kube-proxy replacement.
+8. **Do not confuse the rebuild target with the old runtime snapshot.** The previous cluster used Cilium 1.20.2 after a Calico migration; the new fresh-cluster inventory pins Cilium 1.20.6 and Kubernetes 1.36.4.
 
 The lab is a learning environment, not a production-ready reference design. Its single control-plane node, manually managed virtual infrastructure, and experimental CNI migration are intentional constraints that should be understood before adapting the configuration elsewhere.

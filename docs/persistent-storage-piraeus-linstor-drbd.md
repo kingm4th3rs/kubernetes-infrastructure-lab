@@ -107,6 +107,12 @@ The repository does not pin a DRBD replication protocol, replication network int
 
 ## 4. Worker disk layout
 
+The live snapshot captured on 22 December 2026 used three disks per worker: `/dev/vda` for Ubuntu, `/dev/vdb` for the residual OpenEBS LVM experiment, and `/dev/vdc` for LINSTOR. The new Omarchy rebuild creates fresh, blank worker data disks with the same device ordering: `/dev/vdb` is an unused 30 GiB disk and `/dev/vdc` is the 20 GiB LINSTOR candidate. The VM script does not copy old PV/DRBD metadata onto either disk.
+
+For a genuinely fresh LINSTOR setup, initialize only the verified new `/dev/vdc` device on each storage worker. Do not run storage initialization commands on restored disks or before making an explicit fresh-data decision. The rebuild choice is documented in [Storage, databases, and application rebuild](rebuild/storage-and-applications.md).
+
+
+
 Each worker VM has three virtual disks in the captured guest layout:
 
 | Guest device | Virtual capacity | Role |

@@ -1,0 +1,82 @@
+name: Infrastructure validation
+
+on:
+  push:
+    branches:
+      - main
+      - "rebuild/**"
+    paths:
+      - "inventory/k8s-lab/**"
+      - "scripts/deploy-cluster.sh"
+      - "scripts/verify-cluster.sh"
+      - "scripts/test-cilium-connectivity.sh"
+      - "scripts/validate-infrastructure-config.sh"
+      - "scripts/rebuild/**"
+      - "inventory/archive/**"
+      - "manifests/databases/patroni/**"
+      - "manifests/network/**"
+      - ".github/workflows/infrastructure-validation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "inventory/k8s-lab/**"
+      - "scripts/deploy-cluster.sh"
+      - "scripts/validate-infrastructure-config.sh"
+      - "scripts/install-cilium-gateway-api-crds.sh"
+      - "scripts/rebuild/**"
+      - "inventory/archive/**"
+      - "manifests/databases/patroni/**"
+      - "manifests/network/**"
+      - ".github/workflows/infrastructure-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Kubespray and Cilium profile
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Check out pinned Kubespray release
+        run: |
+          git clone --depth 1 --branch v2.32.0 \
+            https://github.com/kubernetes-sigs/kubespray.git \
+            "$RUNNER_TEMP/kubespray"
+
+      - name: Create isolated Kubespray Python environment
+        run: |
+          python -m venv "$RUNNER_TEMP/kubespray-venv"
+          "$RUNNER_TEMP/kubespray-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/kubespray-venv/bin/python" -m pip install \
+            -r "$RUNNER_TEMP/kubespray/requirements.txt"
+
+      - name: Check shell script syntax
+        run: |
+          bash -n \
+            scripts/deploy-cluster.sh \
+            scripts/test-cilium-connectivity.sh \
+            scripts/verify-cluster.sh \
+            scripts/validate-infrastructure-config.sh \
+            scripts/install-cilium-gateway-api-crds.sh \
+            scripts/rebuild/prepare-omarchy-host.sh \
+            scripts/rebuild/prepare-btrfs-lab-storage.sh \
+            scripts/rebuild/backup-before-omarchy.sh \
+            scripts/rebuild/prepare-kubespray-controller.sh \
+            scripts/rebuild/create-vms.sh \
+            scripts/rebuild/wait-for-cloud-init.sh
+
+      - name: Validate inventory and Kubespray playbook syntax
+        run: |
+          bash scripts/validate-infrastructure-config.sh \
+            "$RUNNER_TEMP/kubespray" \
+            "$RUNNER_TEMP/kubespray-venv"

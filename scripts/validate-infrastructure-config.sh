@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+KUBESPRAY_DIR="${1:-${KUBESPRAY_DIR:-/mnt/k8s-lab/automation/kubespray}}"
+KUBESPRAY_VENV="${2:-${KUBESPRAY_VENV:-/mnt/k8s-lab/automation/kubespray-venv}}"
+INVENTORY="$PROJECT_DIR/inventory/k8s-lab/inventory.ini"
+ANSIBLE_INVENTORY="$KUBESPRAY_VENV/bin/ansible-inventory"
+ANSIBLE_PLAYBOOK="$KUBESPRAY_VENV/bin/ansible-playbook"
+PYTHON="$KUBESPRAY_VENV/bin/python"
+
+for executable in "$ANSIBLE_INVENTORY" "$ANSIBLE_PLAYBOOK" "$PYTHON"; do
+    [[ -x "$executable" ]] || {
+        echo "ERROR: Required executable is missing: $executable" >&2
+        exit 1
+    }
+done
+
+[[ -f "$INVENTORY" ]] || {
+    echo "ERROR: Inventory not found: $INVENTORY" >&2
+    exit 1
+}
+
+tmp_inventory="$(mktemp)"
+trap 'rm -f "$tmp_inventory"' EXIT
+
+cd "$KUBESPRAY_DIR"
+
+echo "========== ANSIBLE INVENTORY SYNTAX =========="
+"$ANSIBLE_INVENTORY" -i "$INVENTORY" --list > "$tmp_inventory"
+
+echo
+echo "========== REBUILD PROFILE ASSERTIONS =========="
+"$PYTHON" - "$tmp_inventory" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    inventory = json.load(stream)
+
+hostvars = inventory.get("_meta", {}).get("hostvars", {})
+expected_hosts = {"k8s-cp-01", "k8s-worker-01", "k8s-worker-02"}
+
+if set(hostvars) != expected_hosts:
+    raise SystemExit(
+        "Unexpected inventory hosts: "
+        f"expected {sorted(expected_hosts)}, got {sorted(hostvars)}"
+    )
+
+expected = {
+    "ansible_user": "ubuntu",
+    "ansible_become": True,
+    "kube_owner": "root",
+    "kube_network_plugin": "cilium",
+    "kube_version": "1.36.4",
+    "kube_service_addresses": "10.233.0.0/18",
+    "kube_pods_subnet": "10.234.0.0/16",
+    "kube_network_node_prefix": 24,
+    "kube_proxy_mode": "iptables",
+    "kube_proxy_remove": True,
+    "container_manager": "containerd",
+    "containerd_version": "2.3.8",
+    "cilium_version": "1.20.6",
+    "cilium_tunnel_mode": "vxlan",
+    "cilium_ipam_mode": "cluster-pool",
+    "cilium_pool_cidr": "10.234.0.0/16",
+    "cilium_pool_mask_size": "24",
+    "cilium_kube_proxy_replacement": True,
+    "cilium_dns_proxy_enable_transparent_mode": False,
+    "enable_nodelocaldns": True,
+    "cilium_enable_hubble": True,
+    "cilium_hubble_install": True,
+    "cilium_hubble_tls_generate": True,
+    "cilium_enable_hubble_metrics": False,
+}
+
+for host, values in sorted(hostvars.items()):
+    for key, expected_value in expected.items():
+        actual_value = values.get(key)
+        if actual_value != expected_value:
+            raise SystemExit(
+                f"{host}: {key} expected {expected_value!r}, "
+                f"got {actual_value!r}"
+            )
+    print(f"PASS: {host} has the expected Cilium rebuild configuration")
+
+print("PASS: all three inventory hosts match the pinned rebuild profile")
+PY
+
+echo
+echo "========== KUBESPRAY PLAYBOOK SYNTAX =========="
+"$ANSIBLE_PLAYBOOK" -i "$INVENTORY" cluster.yml --syntax-check
+
+echo
+echo "PASS: inventory assertions and Kubespray syntax check completed"

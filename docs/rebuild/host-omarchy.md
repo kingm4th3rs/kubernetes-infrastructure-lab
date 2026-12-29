@@ -147,8 +147,6 @@ test -c /dev/kvm
 systemctl is-enabled virtqemud.service virtnetworkd.service virtstoraged.service
 systemctl is-active virtqemud.service virtnetworkd.service virtstoraged.service
 systemctl is-active virtqemud.socket virtnetworkd.socket virtstoraged.socket
-systemctl is-active virtqemud.service
-systemctl is-active virtnetworkd.service
 virsh -c qemu:///system net-info default
 virsh -c qemu:///system pool-info k8s-lab
 kubectl version --client
@@ -157,6 +155,6 @@ podman version
 findmnt /mnt/k8s-lab
 ```
 
-Do not proceed if the default network does not use the inventory subnet, the firewall blocks guest DHCP/DNS/egress, or the lab filesystem is not mounted.
+Do not proceed if a legacy `libvirtd.service` or `libvirtd.socket` is enabled, any modular libvirt service/socket is inactive, the default network does not use the inventory subnet, the firewall blocks guest DHCP/DNS/egress, or the lab filesystem is not mounted.
 
 The Omarchy host is the hypervisor and Kubernetes controller environment. All Kubernetes VM operating systems remain Ubuntu Server cloud-image guests; see [VM and Kubespray preparation](vms-and-kubespray.md).

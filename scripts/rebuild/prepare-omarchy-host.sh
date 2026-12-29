@@ -58,11 +58,19 @@ if systemctl is-active --quiet libvirtd.service; then
     die "The legacy libvirtd.service is active. Stop and review the libvirt mode before enabling modular virtqemud/virtnetworkd services; do not mix both modes."
 fi
 sudo systemctl enable --now \
+    virtqemud.service \
+    virtnetworkd.service \
+    virtstoraged.service \
     virtqemud.socket \
     virtnetworkd.socket \
     virtstoraged.socket \
     virtlogd.socket \
     virtlockd.socket
+
+for unit in virtqemud.service virtnetworkd.service virtstoraged.service; do
+    systemctl is-active --quiet "$unit" || die "Required modular libvirt service is not active: $unit"
+    systemctl is-enabled --quiet "$unit" || die "Required modular libvirt service is not enabled at boot: $unit"
+done
 
 echo
 echo "========== CHECK KVM =========="

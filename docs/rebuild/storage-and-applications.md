@@ -110,7 +110,7 @@ helm upgrade --install \
 kubectl apply -f manifests/storage/linstor-replicated-sc.yaml
 ~~~
 
-The values file selects only nodes labeled <code>piraeus.io/storage-node=true</code> and declares the LVM thin pool <code>linstor_vg/thinpool</code>. The StorageClass uses placement count 2, <code>WaitForFirstConsumer</code>, ext4, and <code>Retain</code>.
+The values file selects only nodes labeled <code>piraeus.io/storage-node=true</code> and declares the LVM thin pool <code>linstor_vg/thinpool</code>. Because this configuration does not declare a raw-device <code>source</code>, the VG and thin-pool LV must already exist on each selected worker before the chart can register the storage pool. The StorageClass uses placement count 2, <code>WaitForFirstConsumer</code>, ext4, and <code>Retain</code>.
 
 Verify the operator, LINSTOR controller, satellites, and storage pools before creating stateful workloads:
 
@@ -248,7 +248,7 @@ trap - EXIT
 Deploy the pinned Bitnami Redis chart using the repository's values:
 
 ~~~bash
-helm upgrade --install redis-ha bitnami/redis \
+helm upgrade --install redis-ha oci://registry-1.docker.io/bitnamicharts/redis \
   --version 28.3.17 \
   --namespace databases \
   --values manifests/databases/redis-sentinel/values.yaml \
@@ -263,7 +263,7 @@ The values configure Redis replication with Sentinel, three replicas, persistent
 
 Verify Sentinel discovery and Redis replication using an authenticated Redis client. A successful connection to port 26379 alone does not prove that a primary exists or that replicas are synchronized.
 
-Chart reference: [Bitnami Redis 28.3.17](https://artifacthub.io/packages/helm/bitnami/redis?modal=template).
+Chart reference: [Bitnami Redis 28.3.17](https://artifacthub.io/packages/helm/bitnami/redis?modal=template). Bitnami distributes its charts as OCI packages; the command above uses the public Bitnami Docker Hub OCI registry.
 
 ## 5. WorkSync
 

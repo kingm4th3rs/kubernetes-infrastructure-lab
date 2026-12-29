@@ -106,9 +106,9 @@ for i in "${!VM_NAMES[@]}"; do
     ip="${VM_IPS[$i]}"
     mac="${VM_MACS[$i]}"
     if grep -Fqi "$mac" <<<"$preflight_network_xml"; then
-        grep -Fq "$ip" <<<"$preflight_network_xml" || die "MAC $mac is already reserved to a different IP."
+        grep -Fq "ip='$ip'" <<<"$preflight_network_xml" || die "MAC $mac is already reserved to a different IP."
     else
-        grep -Fq "$ip" <<<"$preflight_network_xml" && die "IP $ip is already reserved to a different MAC."
+        grep -Fq "ip='$ip'" <<<"$preflight_network_xml" && die "IP $ip is already reserved to a different MAC."
     fi
     active_lease="$(lease_line_for_ip "$preflight_leases" "$ip")"
     if [[ -n "$active_lease" ]] && ! grep -Fqi "$mac" <<<"$active_lease"; then

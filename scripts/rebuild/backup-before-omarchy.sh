@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LAB_ROOT="\${LAB_ROOT:-/mnt/k8s-lab}"
-BACKUP_ROOT="\${BACKUP_ROOT:-}"
-BACKUP_NAME="\${BACKUP_NAME:-k8s-lab-before-omarchy-$(date +%Y%m%d-%H%M%S)}"
+LAB_ROOT="${LAB_ROOT:-/mnt/k8s-lab}"
+BACKUP_ROOT="${BACKUP_ROOT:-}"
+BACKUP_NAME="${BACKUP_NAME:-k8s-lab-before-omarchy-$(date +%Y%m%d-%H%M%S)}"
 
 die() {
     printf 'ERROR: %s\n' "$*" >&2
@@ -19,11 +19,20 @@ command -v rsync >/dev/null 2>&1 || die "rsync is required. Install it on the cu
 command -v virsh >/dev/null 2>&1 || die "virsh is required."
 command -v qemu-img >/dev/null 2>&1 || die "qemu-img is required."
 command -v findmnt >/dev/null 2>&1 || die "findmnt is required."
+command -v lsblk >/dev/null 2>&1 || die "lsblk is required."
+command -v python3 >/dev/null 2>&1 || die "python3 is required."
 
 source_device="$(findmnt -n -o MAJ:MIN --target "$LAB_ROOT")"
 backup_device="$(findmnt -n -o MAJ:MIN --target "$BACKUP_ROOT")"
 [[ -n "$source_device" && -n "$backup_device" ]] || die "Could not identify source and backup block devices."
-[[ "$source_device" != "$backup_device" ]] || die "Backup filesystem is on the same block device as $LAB_ROOT. Use a different physical device."
+source_ancestors="$(lsblk -s -n -o MAJ:MIN "/dev/block/$source_device" | sort -u)"
+backup_ancestors="$(lsblk -s -n -o MAJ:MIN "/dev/block/$backup_device" | sort -u)"
+while IFS= read -r device; do
+    [[ -n "$device" ]] || continue
+    if grep -Fxq "$device" <<<"$backup_ancestors"; then
+        die "Backup filesystem shares a physical block-device ancestor ($device) with $LAB_ROOT. Use a separate physical drive."
+    fi
+done <<<"$source_ancestors"
 
 backup_fs="$(findmnt -n -o FSTYPE --target "$BACKUP_ROOT")"
 case "$backup_fs" in
@@ -32,12 +41,68 @@ case "$backup_fs" in
 esac
 
 VM_NAMES=(k8s-cp-01 k8s-worker-01 k8s-worker-02)
-for vm in "\${VM_NAMES[@]}"; do
+for vm in "${VM_NAMES[@]}"; do
     info="$(sudo virsh -c qemu:///system dominfo "$vm" 2>/dev/null)" || die "VM domain not found: $vm"
     state="$(awk -F: '/^State:/ {gsub(/^[ \t]+/, "", $2); print $2}' <<<"$info")"
     [[ "$state" == "shut off" ]] || die "$vm is '$state'. Shut down the Kubernetes guests cleanly before backing up their QCOW2 disks."
 done
 
+echo
+echo "========== VERIFY VM DISKS AND QCOW2 BACKING CHAINS =========="
+python3 - "$LAB_ROOT" "${VM_NAMES[@]}" <<'PY'
+import json
+import pathlib
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+lab_root = pathlib.Path(sys.argv[1]).resolve()
+vm_names = sys.argv[2:]
+
+for vm_name in vm_names:
+    xml_text = subprocess.check_output(
+        ["sudo", "virsh", "-c", "qemu:///system", "dumpxml", vm_name],
+        text=True,
+    )
+    root = ET.fromstring(xml_text)
+    for disk in root.findall("./devices/disk"):
+        source = disk.find("source")
+        if source is None:
+            continue
+        path_value = source.get("file") or source.get("dev")
+        if not path_value:
+            continue
+        disk_path = pathlib.Path(path_value).resolve()
+        try:
+            disk_path.relative_to(lab_root)
+        except ValueError:
+            raise SystemExit(
+                f"{vm_name}: disk source {disk_path} is outside {lab_root}; "
+                "include it in a separate verified backup before migration."
+            )
+
+for image in lab_root.rglob("*.qcow2"):
+    result = subprocess.check_output(
+        ["qemu-img", "info", "--backing-chain", "--output=json", str(image)],
+        text=True,
+    )
+    records = json.loads(result)
+    if isinstance(records, dict):
+        records = [records]
+    for record in records:
+        path_value = record.get("filename")
+        if not path_value:
+            continue
+        image_path = pathlib.Path(path_value).resolve()
+        try:
+            image_path.relative_to(lab_root)
+        except ValueError:
+            raise SystemExit(
+                f"QCOW2 backing-chain file {image_path} is outside {lab_root}; "
+                "copy it separately and update the VM/backing-chain recovery plan."
+            )
+print("PASS: VM disk sources and all QCOW2 backing-chain files are inside the lab filesystem.")
+PY
 source_bytes="$(du -sx --block-size=1 "$LAB_ROOT" | awk '{print $1}')"
 backup_available="$(df -B1 --output=avail "$BACKUP_ROOT" | tail -n 1 | tr -d ' ')"
 required_bytes=$((source_bytes + 1073741824))
@@ -58,7 +123,7 @@ echo "========== RECORD HOST AND DISK INVENTORY =========="
 
 echo
 echo "========== EXPORT LIBVIRT DEFINITIONS =========="
-for vm in "\${VM_NAMES[@]}"; do
+for vm in "${VM_NAMES[@]}"; do
     sudo virsh -c qemu:///system dumpxml "$vm" > "$BACKUP_DIR/libvirt/domains/$vm.xml"
 done
 sudo virsh -c qemu:///system net-dumpxml default > "$BACKUP_DIR/libvirt/networks/default.xml"

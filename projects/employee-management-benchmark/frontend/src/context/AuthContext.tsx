@@ -5,6 +5,7 @@ import {
 } from 'react'
 import api from '../api/client'
 import { login as loginRequest, logout as logoutRequest } from '../api/auth'
+import type { User } from '../types/auth'
 import { AuthContext } from './auth-context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {

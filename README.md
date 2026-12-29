@@ -12,6 +12,8 @@ New to the repository? Begin with the [Quick Start](QUICKSTART.md). It walks thr
 
 The Quick Start is intentionally scoped to the application layer. It is **not** a clean-host, one-command rebuild of the entire infrastructure; review its fresh-cluster warnings before using the historical Kubespray or Patroni configuration.
 
+The repository also runs a [disposable Kind deployment smoke test](.github/workflows/worksync-deployment-smoke.yml) that builds the application images, installs WorkSync against temporary PostgreSQL, applies both schemas, and checks API/frontend health. See the validation scope and exclusions in the Quick Start.
+
 
 ## What this project is about
 

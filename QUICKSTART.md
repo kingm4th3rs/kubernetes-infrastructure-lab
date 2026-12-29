@@ -458,7 +458,18 @@ The repository records a working lab, but it is not yet a fully automated, fresh
 
 The captured lab has one control-plane/etcd node and two workers, each originally provisioned with 2 vCPU and 4 GiB RAM. It is resource-constrained and does not provide control-plane or etcd high availability. Treat it as a learning environment, not a production deployment template.
 
-## 13. Related documentation
+## 13. Automated WorkSync deployment validation
+
+The repository includes an automated [WorkSync build and deployment smoke workflow](.github/workflows/worksync-deployment-smoke.yml). It runs on relevant pushes and pull requests and can also be started manually.
+
+The workflow checks the application and deployment path in two stages:
+
+1. Runs Go tests, frontend lint and production build, Django system checks, Helm lint, and Helm template rendering.
+2. Builds the four application images, creates a disposable Kubernetes 1.36.4 cluster with Kind, starts an ephemeral PostgreSQL instance, creates the two application databases and roles, installs the Helm release, runs the Django migration set against both databases, and checks the Django API, Go API, and both Nginx frontend health endpoints. It also checks that the frontend Services retain NodePorts 30080 and 30081.
+
+**Test boundary:** the disposable test disables Redis caching and uses standalone temporary PostgreSQL. It validates the WorkSync image build and basic Kubernetes application deployment; it does not validate Redis Sentinel or Patroni failover, LINSTOR/DRBD persistence, Cilium/eBPF/Hubble networking, host/VM provisioning, external registry authentication, LAN reachability of the NodePorts, or the k6 benchmark thresholds. Those remain separate platform and operational tests. A passing workflow must not be read as proof that the whole homelab can be reproduced or recovered from scratch.
+
+## 14. Related documentation
 
 - [WorkSync project README](projects/employee-management-benchmark/README.md)
 - [WorkSync deployment and benchmarking guide](docs/work-sync-application-and-benchmarking.md)

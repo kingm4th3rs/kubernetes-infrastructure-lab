@@ -50,6 +50,8 @@ if set(hostvars) != expected_hosts:
 expected = {
     "ansible_user": "ubuntu",
     "ansible_become": "true",
+    "kubeconfig_localhost": True,
+    "kubectl_localhost": True,
     "kube_owner": "root",
     "kube_network_plugin": "cilium",
     "kube_version": "1.36.4",

@@ -124,7 +124,7 @@ kubectl get storageclass linstor-replicated
 
 A Running satellite Pod is not sufficient proof that its storage pool is configured or Online.
 
-Official deployment reference: [Piraeus Datastore Helm installation](https://piraeus.io/docs/v2.10.7/how-to/helm/). The actual chart versions used by this lab are pinned above; review release compatibility before changing them.
+Official deployment reference: [Piraeus Datastore Helm installation](https://piraeus.io/docs/v2/how-to/helm/). The actual chart versions used by this lab are pinned above; review release compatibility before changing them.
 
 ## 3. PostgreSQL with Patroni
 

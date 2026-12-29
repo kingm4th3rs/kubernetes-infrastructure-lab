@@ -25,7 +25,7 @@ The lab is designed as a practical learning environment. It explores how the inf
 
 - Create and configure Ubuntu VMs on KVM/QEMU/libvirt.
 - Historical build: use a manually installed control-plane OS and cloud-init to provision workers from a common base image.
-- New Omarchy rebuild: provision the control plane and both workers from one SHA-256-pinned Ubuntu Noble cloud image, using a separate cloud-init identity and seed for every VM.
+- New Omarchy rebuild: provision the control plane and both workers from one SHA-256-pinned Canonical Ubuntu Noble `20261215` cloud-image snapshot, using a separate cloud-init identity and seed for every VM.
 - Install Kubernetes with Kubespray and Ansible.
 - Start with Calico, benchmark it, migrate to Cilium, and benchmark again.
 - Explore Cilium VXLAN routing, eBPF service handling, kube-proxy replacement, Hubble, and network-flow troubleshooting.
@@ -78,7 +78,7 @@ See [Lab environment](docs/environment.md) for software versions, platform relea
 
 **Previous build (historical):** the control-plane OS was installed manually. The worker VMs were created from one common Ubuntu base image and initialized with cloud-init. This describes the earlier environment, not the new rebuild procedure.
 
-**New Omarchy rebuild:** the control plane and both workers must all use the same SHA-256-pinned Ubuntu Noble cloud image. Each VM receives its own QCOW2 root overlay, unique cloud-init instance identity, hostname, and seed ISO. Cloud-init performs first-boot guest initialization for all three VMs; no guest OS is installed interactively from an Ubuntu Server installer ISO. The implementation is in [`scripts/rebuild/create-vms.sh`](scripts/rebuild/create-vms.sh), and the steps are described in [the rebuild guide](REBUILD.md).
+**New Omarchy rebuild:** the control plane and both workers must all use the same SHA-256-pinned Canonical Ubuntu Noble `20261215` cloud-image snapshot. Each VM receives its own QCOW2 root overlay, unique cloud-init instance identity, hostname, and seed ISO. Cloud-init performs first-boot guest initialization for all three VMs; no guest OS is installed interactively from an Ubuntu Server installer ISO. The implementation is in [`scripts/rebuild/create-vms.sh`](scripts/rebuild/create-vms.sh), and the steps are described in [the rebuild guide](REBUILD.md).
 
 The addressing convention reserves 192.168.122.11–20 for control-plane nodes and assigns worker nodes from 192.168.122.21 onward.
 

@@ -12,6 +12,8 @@ die() {
 
 [[ "$EUID" -ne 0 ]] || die "Run as your normal desktop user; this script uses sudo."
 [[ -n "$BACKUP_ROOT" ]] || die "Set BACKUP_ROOT to the mountpoint of a separate external backup disk."
+[[ "$BACKUP_ROOT" != "/" ]] || die "BACKUP_ROOT must not be the host root filesystem."
+[[ "$BACKUP_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "BACKUP_NAME may contain only letters, numbers, dot, underscore, and hyphen."
 mountpoint -q "$LAB_ROOT" || die "$LAB_ROOT is not mounted."
 mountpoint -q "$BACKUP_ROOT" || die "BACKUP_ROOT must be an actual mounted filesystem mountpoint: $BACKUP_ROOT"
 [[ -d "$LAB_ROOT" ]] || die "Lab source directory does not exist: $LAB_ROOT"

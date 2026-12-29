@@ -36,7 +36,7 @@ for cmd in virsh virt-install qemu-img cloud-localds curl sha256sum ssh-keygen; 
 done
 
 [[ -r "$SSH_PUBLIC_KEY_FILE" ]] || die "SSH public key not found: $SSH_PUBLIC_KEY_FILE"
-SSH_PUBLIC_KEY="$(awk 'NF { print; exit }' "$SSH_PUBLIC_KEY_FILE")"
+SSH_PUBLIC_KEY="$(awk 'NF { print $1, $2; exit }' "$SSH_PUBLIC_KEY_FILE")"
 [[ -n "$SSH_PUBLIC_KEY" ]] || die "SSH public key file is empty."
 ssh-keygen -lf "$SSH_PUBLIC_KEY_FILE" >/dev/null 2>&1 || die "SSH public key file is not a valid OpenSSH public key."
 
@@ -93,9 +93,7 @@ else
         cd "$BASE_DIR"
         grep -E '[[:space:]]\\*?noble-server-cloudimg-amd64[.]img$' "$BASE_SUMS" | sha256sum --check -
     ) || die "Canonical SHA256SUMS verification failed for the downloaded Noble cloud image."
-    sha256sum "$(basename "$BASE_IMAGE")" > "$BASE_CHECKSUM_FILE" 2>/dev/null || {
-        (cd "$BASE_DIR" && sha256sum "$(basename "$BASE_IMAGE")" > "$(basename "$BASE_CHECKSUM_FILE")")
-    }
+    (cd "$BASE_DIR" && sha256sum "$(basename "$BASE_IMAGE")" > "$(basename "$BASE_CHECKSUM_FILE")")
     chmod 0644 "$BASE_IMAGE" "$BASE_CHECKSUM_FILE" "$BASE_SUMS"
 fi
 

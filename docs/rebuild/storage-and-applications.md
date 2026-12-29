@@ -15,6 +15,20 @@ Do not mix the two procedures. A disk with old LVM, DRBD, or LINSTOR metadata mu
 
 Use [Persistent storage with Piraeus, LINSTOR, and DRBD](../persistent-storage-piraeus-linstor-drbd.md) for the design and operational checks.
 
+The new VM provisioner attaches one blank 20 GiB `/dev/vdb` disk to each worker. This is a fresh rebuild layout and differs from the old workers, which used `/dev/vdc` for LINSTOR and retained an unused `openebs-vg` on `/dev/vdb`. Do not copy the old device names into the new cluster without checking `lsblk` inside each guest.
+
+Before touching a worker data disk, inspect it:
+
+```bash
+lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,SERIAL
+sudo wipefs -n /dev/vdb
+sudo pvs
+sudo vgs
+sudo lvs
+```
+
+These are inspection commands only. For a restore, follow the storage recovery procedure and do not initialize the disk. For a genuinely fresh lab, initialize the verified new data disk only after confirming that it contains no required data and no existing LVM/DRBD metadata. The repository intentionally does not run `wipefs`, `pvcreate`, `vgcreate`, or `mkfs` automatically.
+
 Before deploying Piraeus:
 
 - Confirm the intended worker data disks are attached.

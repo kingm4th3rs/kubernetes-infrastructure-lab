@@ -271,7 +271,8 @@ jobs:
             python manage.py migrate --noinput
 
           kubectl exec -n employee-benchmark deployment/employee-django-api -- \
-            env DB_NAME=employee_go DB_USER=employee_go DB_PASSWORD=ci-go-password \
+            env DB_HOST=postgres-primary.databases.svc.cluster.local DB_PORT=5432 \
+            DB_NAME=employee_go DB_USER=employee_go DB_PASSWORD=ci-go-password \
             python manage.py migrate --noinput
 
       - name: Verify API and frontend health

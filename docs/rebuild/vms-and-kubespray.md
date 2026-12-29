@@ -151,3 +151,5 @@ kubectl get storageclass
 ```
 
 Install the Cilium CLI on the host if you want the full `cilium status --wait` health check. The verification script runs it automatically when available.
+
+The verification script also runs [`test-cilium-connectivity.sh`](../../scripts/test-cilium-connectivity.sh). It places an Nginx server on Worker 01 and a BusyBox client on Worker 02, then tests both direct Pod-IP traffic (VXLAN cross-node path) and the ClusterIP/DNS path. It creates a temporary namespace and removes it on exit. This check is important: healthy Cilium agents alone do not prove that cross-node Pod traffic works.

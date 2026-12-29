@@ -109,6 +109,11 @@ if command -v ufw >/dev/null 2>&1 && sudo ufw status | grep -q "Status: active";
     sudo ufw allow in on virbr0 to 192.168.122.1 port 53 proto udp comment "libvirt default DNS UDP"
     sudo ufw allow in on virbr0 to 192.168.122.1 port 53 proto tcp comment "libvirt default DNS TCP"
     sudo ufw route allow in on virbr0 from 192.168.122.0/24 to any comment "libvirt lab guest egress"
+    # Cilium VXLAN node-to-node traffic uses UDP/8473 in this lab. Keep the rule scoped
+    # to the private guest subnet and the libvirt bridge, not every host interface.
+    sudo ufw route allow in on virbr0 out on virbr0 proto udp \
+        from 192.168.122.0/24 to 192.168.122.0/24 port 8473 \
+        comment "Cilium VXLAN between Kubernetes VMs"
     sudo ufw status verbose
 else
     echo "UFW is not active; no UFW rules were changed."

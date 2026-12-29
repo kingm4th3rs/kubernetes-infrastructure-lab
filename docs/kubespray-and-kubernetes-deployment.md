@@ -220,7 +220,7 @@ inventory/k8s-lab/
     └── kube_control_plane.yml
 ~~~
 
-Kubespray also provides example variable files for other cloud providers and network plugins. The lab's inventory uses only the files that apply to this environment.
+Kubespray also provides example variable files for other network plugins. The active inventory keeps only the Cilium profile inside `group_vars`; alternative CNI examples are archived under `inventory/archive/network-plugins/` so Ansible does not merge their unrelated variables into the active inventory.
 
 ### 5.1 Ansible inventory groups
 

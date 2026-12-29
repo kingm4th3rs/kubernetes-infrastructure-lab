@@ -154,7 +154,7 @@ else
     [[ "$downloaded_sha256" == "$UBUNTU_IMAGE_SHA256" ]] || die "Downloaded Ubuntu image checksum does not match the checked-in lock."
     qemu-img info "$image_tmp" | grep -Fq "file format: qcow2" || die "The downloaded Ubuntu image is not QCOW2."
 
-
+    mv "$image_tmp" "$BASE_IMAGE"
     mv "$sums_tmp" "$BASE_DIR/SHA256SUMS"
     (cd "$BASE_DIR" && sha256sum "$(basename "$BASE_IMAGE")" > "$(basename "$BASE_CHECKSUM_FILE")")
     chmod 0444 "$BASE_IMAGE"

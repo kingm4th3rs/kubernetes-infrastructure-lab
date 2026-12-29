@@ -2,7 +2,7 @@
 
 This guide is the entry point for deploying **WorkSync**, the employee-management application, into a Kubernetes cluster that already has the required data services.
 
-> **Scope:** this is an application deployment quick start, not a host or Kubernetes rebuild. For a clean Ryoku/Arch host and a fresh Cilium-first cluster, use [REBUILD.md](REBUILD.md). Read [Fresh-cluster and configuration warnings](#12-fresh-cluster-and-configuration-warnings) before using this application guide with a new cluster.
+> **Scope:** this is an application deployment quick start, not a host or Kubernetes rebuild. For an Omarchy host and a fresh Cilium-first cluster, use [REBUILD.md](REBUILD.md). Read [Fresh-cluster and configuration warnings](#12-fresh-cluster-and-configuration-warnings) before using this application guide with a new cluster.
 
 ## 1. What you will deploy
 

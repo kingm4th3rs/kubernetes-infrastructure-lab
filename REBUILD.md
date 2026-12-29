@@ -104,7 +104,7 @@ Follow [VM and Kubespray preparation](docs/rebuild/vms-and-kubespray.md).
 | `k8s-worker-01` | Worker | `192.168.122.21` | 2 | 4 GiB |
 | `k8s-worker-02` | Worker | `192.168.122.22` | 2 | 4 GiB |
 
-The new build uses the same SHA-256-pinned Ubuntu Noble cloud image for every VM. Each VM receives an independent QCOW2 root overlay, hostname, cloud-init instance ID, and seed ISO. The control plane is no longer installed interactively: all three guest OS instances are bootstrapped by cloud-init.
+The new build uses the same SHA-256-pinned Canonical Noble `20261215` cloud-image snapshot for every VM. Each VM receives an independent QCOW2 root overlay, hostname, cloud-init instance ID, and seed ISO. The control plane is no longer installed interactively: all three guest OS instances are bootstrapped by cloud-init.
 
 Create the VMs:
 

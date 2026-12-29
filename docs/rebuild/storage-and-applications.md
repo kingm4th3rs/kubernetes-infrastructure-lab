@@ -210,8 +210,12 @@ Verify Patroni membership and actual readiness:
 
 ~~~bash
 kubectl exec -n databases patroni-0 -- patronictl -c /etc/patroni/patroni.yaml list
-kubectl exec -n databases patroni-0 -- curl -sS -i http://127.0.0.1:8008/readiness
-kubectl exec -n databases patroni-1 -- curl -sS -i http://127.0.0.1:8008/readiness
+
+# Patroni's readinessProbe calls /readiness. This uses Python's standard library,
+# which is present in the custom Patroni image; it does not assume curl is installed.
+kubectl exec -n databases patroni-0 -- /opt/patroni/bin/python -c 'import urllib.request; print(urllib.request.urlopen("http://127.0.0.1:8008/readiness").status)'
+kubectl exec -n databases patroni-1 -- /opt/patroni/bin/python -c 'import urllib.request; print(urllib.request.urlopen("http://127.0.0.1:8008/readiness").status)'
+kubectl get pods -n databases -l application=patroni -o wide
 kubectl get svc postgres-primary postgres-replicas -n databases
 ~~~
 

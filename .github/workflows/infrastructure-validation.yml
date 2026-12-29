@@ -65,6 +65,7 @@ jobs:
             scripts/verify-cluster.sh \
             scripts/validate-infrastructure-config.sh \
             scripts/rebuild/prepare-omarchy-host.sh \
+            scripts/rebuild/backup-before-omarchy.sh \
             scripts/rebuild/prepare-kubespray-controller.sh \
             scripts/rebuild/create-vms.sh \
             scripts/rebuild/wait-for-cloud-init.sh

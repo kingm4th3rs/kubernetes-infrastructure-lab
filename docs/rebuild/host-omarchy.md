@@ -61,7 +61,9 @@ Use the official [Omarchy download page](https://omarchy.org/) and the [Getting 
 The official manual currently offers two installation modes:
 
 - **Full-disk install:** takes over and erases the selected drive. Do not choose this for the existing lab disk unless you have intentionally backed up everything and plan to restore it.
-- **Free-space install:** installs into unallocated space. It does not mean “reuse an existing data partition”. Confirm the installer sees the intended unallocated area and that the separate `/mnt/k8s-lab` partition is not selected for formatting.
+- **Free-space install:** installs into unallocated space. It does not mean “reuse an existing data partition”. Confirm the installer sees sufficient unallocated space and that the separate `/mnt/k8s-lab` partition is not selected for formatting.
+
+If the installer does not show enough unallocated space, **cancel and reboot the existing Ubuntu system**. Do not guess a partition to delete or format. After the external backup is verified, the remaining options are to shrink only the old Ubuntu system partition using an appropriate offline partitioning workflow, or deliberately choose the full-disk installation and restore the entire lab filesystem from the verified external backup afterwards. Never shrink or format the lab data partition as a shortcut.
 
 Omarchy enables full-disk encryption with LUKS. Save the encryption passphrase securely. The host must be unlocked at boot before the desktop and libvirt services can start. This means VM autostart can happen only after the host's encrypted volume has been unlocked.
 

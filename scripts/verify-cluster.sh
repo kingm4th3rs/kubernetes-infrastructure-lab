@@ -1,25 +1,53 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "===== Kubernetes Nodes ====="
+echo "========== KUBERNETES NODES =========="
 kubectl get nodes -o wide
 
 echo
-echo "===== System Pods ====="
+echo "========== API SERVER READINESS =========="
+kubectl get --raw='/readyz?verbose'
+
+echo
+echo "========== SYSTEM PODS =========="
 kubectl get pods -n kube-system -o wide
 
 echo
-echo "===== Cluster Information ====="
-kubectl cluster-info
+echo "========== CILIUM DAEMONSET =========="
+kubectl get daemonset cilium -n kube-system
+kubectl get pods -n kube-system -l k8s-app=cilium -o wide
 
 echo
-echo "===== Storage Classes ====="
+echo "========== CILIUM OPERATOR =========="
+kubectl get deployment cilium-operator -n kube-system
+
+echo
+echo "========== KUBE-PROXY ABSENCE =========="
+if kubectl get daemonset kube-proxy -n kube-system >/dev/null 2>&1; then
+    echo "ERROR: kube-proxy DaemonSet exists, but the rebuild profile uses Cilium kube-proxy replacement." >&2
+    exit 1
+else
+    echo "PASS: kube-proxy DaemonSet is absent"
+fi
+
+echo
+echo "========== HUBBLE =========="
+kubectl get deployments,services -n kube-system | grep -E 'hubble|NAME' || true
+
+echo
+echo "========== STORAGE =========="
 kubectl get storageclass
-
-echo
-echo "===== Persistent Volumes ====="
 kubectl get pv
 
 echo
-echo "===== API Resources ====="
-kubectl get --raw='/readyz?verbose'
+echo "========== CLUSTER INFORMATION =========="
+kubectl cluster-info
+
+if command -v cilium >/dev/null 2>&1; then
+    echo
+    echo "========== CILIUM CLI STATUS =========="
+    cilium status --wait
+else
+    echo
+    echo "NOTICE: cilium CLI is not installed on this host; Kubernetes resource checks completed."
+fi

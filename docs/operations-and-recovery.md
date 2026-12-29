@@ -365,7 +365,7 @@ Before changing a component:
 
 Specific warnings for this lab:
 
-- **Kubespray:** the repository's checked-in inventory describes the original Calico/IPVS bootstrap, not the live Cilium design. Do not use it unchanged to upgrade or rebuild the current cluster.
+- **Kubespray:** the rebuild branch contains a Cilium-first profile for a fresh cluster. It is not an in-place upgrade plan for the previous live cluster. Preserve the old state and use a separate restore/migration plan before running it.
 - **Cilium:** inspect effective Helm values and Cilium status before upgrades. The CNI migration's exact intermediate Helm values and cleanup commands were not fully preserved.
 - **LINSTOR:** verify the installed Piraeus releases, Satellite configuration, pools, DRBD states, and thin-pool capacity before storage changes.
 - **Patroni:** verify leader, replica lag, PVC health, DCS/API availability and effective configuration before changing StatefulSet or membership.

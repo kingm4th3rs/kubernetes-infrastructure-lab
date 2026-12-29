@@ -57,8 +57,11 @@ sudo usermod -aG libvirt,kvm "$USER"
 
 echo
 echo "========== ENABLE MODULAR LIBVIRT SERVICES =========="
-if systemctl is-active --quiet libvirtd.service; then
-    die "The legacy libvirtd.service is active. Stop and review the libvirt mode before enabling modular virtqemud/virtnetworkd services; do not mix both modes."
+if systemctl is-active --quiet libvirtd.service || systemctl is-active --quiet libvirtd.socket; then
+    die "The legacy libvirtd service/socket is active. Stop and review the libvirt mode before enabling modular virtqemud/virtnetworkd services; do not mix both modes."
+fi
+if systemctl is-enabled --quiet libvirtd.service || systemctl is-enabled --quiet libvirtd.socket; then
+    die "The legacy libvirtd service/socket is enabled for boot. Disable or review it before enabling modular libvirt services."
 fi
 sudo systemctl enable --now \
     virtqemud.service \

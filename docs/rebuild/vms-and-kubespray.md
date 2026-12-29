@@ -16,7 +16,7 @@ The libvirt network must be `192.168.122.0/24` with gateway `192.168.122.1`. Kee
 
 ## 2. Guest OS provisioning approach
 
-For the new rebuild, **all three nodes must boot from the same verified Ubuntu Noble cloud image, including the control plane**. Do not use an Ubuntu Server installer ISO or install the control-plane OS interactively. The image contains the base Ubuntu operating system; cloud-init is the first-boot provisioning mechanism that applies each VM's hostname, unique instance identity, SSH access, account, packages, and guest-agent setup. This is a deliberate improvement over the historical build, where the control-plane OS was installed manually and only the workers used cloud-init.
+For the new rebuild, **all three nodes must boot from the same SHA-256-pinned Ubuntu Noble cloud image, including the control plane**. Do not use an Ubuntu Server installer ISO or install the control-plane OS interactively. The image contains the base Ubuntu operating system; cloud-init is the first-boot provisioning mechanism that applies each VM's hostname, unique instance identity, SSH access, account, packages, and guest-agent setup. This is a deliberate improvement over the historical build, where the control-plane OS was installed manually and only the workers used cloud-init.
 
 Use a unique cloud-init instance ID and hostname for each VM. Create one seed ISO per VM. Inject the user's public SSH key; never store a private key or plaintext password in the repository.
 
@@ -40,7 +40,7 @@ SSH_PUBLIC_KEY_FILE="$HOME/.ssh/id_ed25519.pub" \
 
 The script:
 
-- Downloads the current Ubuntu Noble cloud image and verifies it against Canonical's published `SHA256SUMS`.
+- Downloads the Ubuntu Noble cloud image only when the pinned base image is not already present. It verifies the download against both Canonical's published `SHA256SUMS` and the checked-in digest in `scripts/rebuild/ubuntu-cloud-image.lock`; a changed upstream image causes a safe failure until the lock is deliberately updated.
 - Saves the image checksum and source URL beside the base image.
 - Creates three independent 40 GiB QCOW2 root overlays backed by the shared base image.
 - Generates unique cloud-init metadata and seed ISOs for the `ubuntu` account.

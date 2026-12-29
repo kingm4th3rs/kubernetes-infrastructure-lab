@@ -23,8 +23,8 @@ The repository also runs a [disposable Kind deployment smoke test](.github/workf
 
 The lab is designed as a practical learning environment. It explores how the infrastructure layers fit together rather than treating Kubernetes as a black box:
 
-- Create and configure Ubuntu VMs on KVM/QEMU/libvirt.
-- Use a manually installed control-plane OS and cloud-init to provision workers from a common base image.
+- Provision all three Ubuntu guest OSes from one verified cloud image, with a separate cloud-init identity and seed for every VM.
+- Use a shared Ubuntu cloud-image template and per-VM cloud-init to bootstrap the control plane and both workers consistently.
 - Install Kubernetes with Kubespray and Ansible.
 - Start with Calico, benchmark it, migrate to Cilium, and benchmark again.
 - Explore Cilium VXLAN routing, eBPF service handling, kube-proxy replacement, Hubble, and network-flow troubleshooting.
@@ -73,9 +73,9 @@ See [Lab environment](docs/environment.md) for software versions, platform relea
 
 ## Infrastructure history
 
-### VM provisioning
+### VM provisioning history and rebuild target
 
-The control-plane OS was installed manually. The worker VMs were created from one common Ubuntu base image and initialized with cloud-init. The addressing convention reserves 192.168.122.11–20 for control-plane nodes and assigns worker nodes from 192.168.122.21 upward.
+In the historical environment, the control-plane OS was installed manually while the two workers were created from a common Ubuntu cloud image and initialized with cloud-init. That describes the previous build only. The new Ryoku rebuild deliberately removes this difference: **the control plane and both workers must all use the same verified Ubuntu Noble cloud image, each with its own QCOW2 root overlay and cloud-init seed ISO**. The rebuild script creates all three this way; no guest uses the interactive Ubuntu installer. The addressing convention reserves 192.168.122.11–20 for control-plane nodes and assigns worker nodes from 192.168.122.21 onward.
 
 ### Calico and Cilium
 

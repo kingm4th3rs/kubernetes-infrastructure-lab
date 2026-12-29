@@ -25,7 +25,7 @@ The lab is designed as a practical learning environment. It explores how the inf
 
 - Create and configure Ubuntu VMs on KVM/QEMU/libvirt.
 - Historical build: use a manually installed control-plane OS and cloud-init to provision workers from a common base image.
-- New rebuild: provision the control plane and both workers from one verified Ubuntu cloud image, using a separate cloud-init identity and seed for every VM.
+- New Omarchy rebuild: provision the control plane and both workers from one SHA-256-pinned Ubuntu Noble cloud image, using a separate cloud-init identity and seed for every VM.
 - Install Kubernetes with Kubespray and Ansible.
 - Start with Calico, benchmark it, migrate to Cilium, and benchmark again.
 - Explore Cilium VXLAN routing, eBPF service handling, kube-proxy replacement, Hubble, and network-flow troubleshooting.
@@ -78,7 +78,7 @@ See [Lab environment](docs/environment.md) for software versions, platform relea
 
 **Previous build (historical):** the control-plane OS was installed manually. The worker VMs were created from one common Ubuntu base image and initialized with cloud-init. This describes the earlier environment, not the new rebuild procedure.
 
-**New Omarchy rebuild:** the control plane and both workers must all use the same verified Ubuntu Noble cloud image. Each VM receives its own QCOW2 root overlay, unique cloud-init instance identity, hostname, and seed ISO. Cloud-init performs first-boot guest initialization for all three VMs; no guest OS is installed interactively from an Ubuntu Server installer ISO. The implementation is in [`scripts/rebuild/create-vms.sh`](scripts/rebuild/create-vms.sh), and the steps are described in [the rebuild guide](REBUILD.md).
+**New Omarchy rebuild:** the control plane and both workers must all use the same SHA-256-pinned Ubuntu Noble cloud image. Each VM receives its own QCOW2 root overlay, unique cloud-init instance identity, hostname, and seed ISO. Cloud-init performs first-boot guest initialization for all three VMs; no guest OS is installed interactively from an Ubuntu Server installer ISO. The implementation is in [`scripts/rebuild/create-vms.sh`](scripts/rebuild/create-vms.sh), and the steps are described in [the rebuild guide](REBUILD.md).
 
 The addressing convention reserves 192.168.122.11–20 for control-plane nodes and assigns worker nodes from 192.168.122.21 onward.
 
@@ -116,7 +116,7 @@ Start with the [WorkSync project README](projects/employee-management-benchmark/
 | Path | Purpose |
 |---|---|
 | <code>REBUILD.md</code> | Omarchy host, KVM/libvirt, Ubuntu VM, Cilium-first Kubernetes, storage, database, and app rebuild sequence |
-| <code>docs/rebuild/</code> | Version matrix and detailed host, VM/Kubespray, storage, and application rebuild guides |
+| <code>docs/rebuild/</code> | Omarchy host preparation, version matrix, VM/Kubespray, storage, and application rebuild guides |
 | <code>QUICKSTART.md</code> | Start-to-finish WorkSync application deployment on an existing Kubernetes platform |
 | <code>docs/environment.md</code> | VM provisioning, network plan, versions, current components, and caveats |
 | <code>docs/pre-kubernetes-host-and-vm-preparation.md</code> | Chronological host, VM, cloud-init, Ubuntu, Ansible, and pre-Kubespray checklist |

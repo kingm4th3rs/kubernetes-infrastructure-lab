@@ -2,6 +2,8 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+KUBECONFIG_FILE="$PROJECT_DIR/inventory/k8s-lab/artifacts/admin.conf"
+export KUBECONFIG="${KUBECONFIG:-$KUBECONFIG_FILE}"
 KUBESPRAY_VERSION="v2.32.0"
 KUBESPRAY_DIR="${KUBESPRAY_DIR:-/mnt/k8s-lab/automation/kubespray}"
 KUBESPRAY_VENV="${KUBESPRAY_VENV:-/mnt/k8s-lab/automation/kubespray-venv}"
@@ -44,6 +46,12 @@ if [[ "${ASK_BECOME_PASS:-0}" == "1" ]]; then
     ansible_args+=(--ask-become-pass)
 fi
 "$ANSIBLE_PLAYBOOK" "${ansible_args[@]}" cluster.yml
+
+[[ -s "$KUBECONFIG" ]] || {
+    echo "ERROR: Kubespray did not create the host kubeconfig at $KUBECONFIG." >&2
+    exit 1
+}
+kubectl get nodes -o wide
 
 echo
 echo "========== INSTALL GATEWAY API CRDS =========="

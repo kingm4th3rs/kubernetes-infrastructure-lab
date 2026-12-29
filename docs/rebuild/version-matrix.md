@@ -14,6 +14,7 @@ Version decisions below are pinned deliberately. “Newest upstream release” a
 | OS guests | Ubuntu Server 24.04.5 LTS | Retains the known guest OS baseline |
 | Host | Omarchy x86-64, stable channel | Immediate hypervisor/controller target; guest OS remains Ubuntu Server |
 | Host update method | `omarchy update` | Use Omarchy's supported updater rather than direct `pacman -Syu` |
+| Host Helm CLI | `4.3.0` (Arch `helm` package at 2026-12-29) | Current major version; the WorkSync CI chart validation also uses Helm 4 |
 
 ## Why Kubernetes 1.36.4 rather than 1.38.0 or 1.36.8?
 

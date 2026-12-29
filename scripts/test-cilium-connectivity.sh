@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+KUBECONFIG_FILE="$PROJECT_DIR/inventory/k8s-lab/artifacts/admin.conf"
+export KUBECONFIG="${KUBECONFIG:-$KUBECONFIG_FILE}"
+[[ -s "$KUBECONFIG" ]] || { echo "ERROR: kubeconfig not found: $KUBECONFIG" >&2; exit 1; }
+
 SERVER_NODE="${SERVER_NODE:-k8s-worker-01}"
 CLIENT_NODE="${CLIENT_NODE:-k8s-worker-02}"
 NAMESPACE="${NAMESPACE:-cilium-connectivity-smoke}"
